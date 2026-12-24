@@ -1,4 +1,7 @@
-﻿using ExpenseSplitter.Api.Application.Abstractions.Caching;
+﻿using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
+using ExpenseSplitter.Api.Application.Abstractions.Caching;
 using ExpenseSplitter.Api.Application.Abstractions.Idempotency;
 using ExpenseSplitter.Api.Domain.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -17,8 +20,7 @@ internal sealed class IdempotencyService(
 
     public Result<Guid> GetIdempotencyKeyFromHeaders()
     {
-        var headers = accessor.HttpContext?.Request.Headers;
-        var idempotencyKey = headers![IdempotencyKeyHeaderName].FirstOrDefault();
+        var idempotencyKey = accessor.HttpContext?.Request.Headers[IdempotencyKeyHeaderName].FirstOrDefault();
 
         if (idempotencyKey is null)
         {
@@ -30,18 +32,36 @@ internal sealed class IdempotencyService(
             : idempotencyKeyNotAGuid;
     }
 
-    public Task<(bool isProcessed, T? result)> GetProcessedRequest<T>(Guid parsedIdempotencyKey, CancellationToken cancellationToken)
+    public Task<(bool isProcessed, T? result)> GetProcessedRequest<T>(Guid parsedIdempotencyKey, object request, CancellationToken cancellationToken)
     {
-        return cacheService.TryGet<T>(BuildIdempotencyCacheKey(parsedIdempotencyKey), cancellationToken);
+        var cacheKey = BuildIdempotencyCacheKey<T>(parsedIdempotencyKey, request);
+
+        return cacheKey is null
+            ? Task.FromResult((false, default(T)))
+            : cacheService.TryGet<T>(cacheKey, cancellationToken);
     }
 
-    public Task SaveIdempotentRequest<T>(Guid parsedIdempotencyKey, T value, CancellationToken cancellationToken)
+    public Task SaveIdempotentRequest<T>(Guid parsedIdempotencyKey, object request, T value, CancellationToken cancellationToken)
     {
-        return cacheService.Set(BuildIdempotencyCacheKey(parsedIdempotencyKey), value, idempotencyExpiration, cancellationToken);
+        var cacheKey = BuildIdempotencyCacheKey<T>(parsedIdempotencyKey, request);
+
+        return cacheKey is null
+            ? Task.CompletedTask
+            : cacheService.Set(cacheKey, value, idempotencyExpiration, cancellationToken);
     }
-    
-    private static string BuildIdempotencyCacheKey(Guid parsedIdempotencyKey)
+
+    private string? BuildIdempotencyCacheKey<T>(Guid parsedIdempotencyKey, object request)
     {
-        return $"IdempotentRequest_{parsedIdempotencyKey}";
+        var httpContext = accessor.HttpContext!;
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+        {
+            return null;
+        }
+
+        var requestHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
+
+        return $"IdempotentRequest_{userId}_{typeof(T).Name}_{parsedIdempotencyKey}_{httpContext.Request.Method}_{httpContext.Request.Path}_{requestHash}";
     }
 }

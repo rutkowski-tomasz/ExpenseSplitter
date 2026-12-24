@@ -23,7 +23,7 @@ public class DeleteSettlementCommandHandler(
             return Result.Failure(SettlementErrors.NotFound);
         }
         
-        if (etagService.HasIfMatchConflict(settlement))
+        if (etagService.HasIfMatchConflict(settlement.LastModified))
         {
             return Result.Failure(SettlementErrors.IfMatchHeaderConflict);
         }

@@ -92,6 +92,27 @@ public class GetSettlementQueryHandlerTests
         response.Value.YourCost.Should().Be(21);
     }
 
+    [Fact]
+    public async Task Handle_ShouldReportExpenses_ForPayingAndAllocatedParticipants()
+    {
+        settlement.AddParticipant(fixture.Create<string>());
+
+        var payer = settlement.Participants[0];
+        var allocated = settlement.Participants[1];
+        var uninvolved = settlement.Participants[2];
+
+        expenseRepository
+            .GetAllBySettlementId(settlement.Id, Arg.Any<CancellationToken>())
+            .Returns([GenerateExpense(payer.Id, (allocated.Id, 10))]);
+
+        var response = await handler.Handle(BuildQuery(), default);
+
+        response.IsSuccess.Should().BeTrue();
+        response.Value.Participants.Single(x => x.Id == payer.Id.Value).HasAnyExpenses.Should().BeTrue();
+        response.Value.Participants.Single(x => x.Id == allocated.Id.Value).HasAnyExpenses.Should().BeTrue();
+        response.Value.Participants.Single(x => x.Id == uninvolved.Id.Value).HasAnyExpenses.Should().BeFalse();
+    }
+
     private GetSettlementQuery BuildQuery()
     {
         return fixture

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 namespace ExpenseSplitter.Api.Presentation.Extensions;
@@ -12,7 +13,8 @@ public static class RateLimitingExtensions
     {
         services.AddRateLimiter(options => {
             options.AddPolicy(UserRateLimiting, httpContext => RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: httpContext.User.Identity?.Name?.ToString(),
+                partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString(),
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = 30,
@@ -29,7 +31,7 @@ public static class RateLimitingExtensions
                 }
             ));
 
-            options.OnRejected = (context, cancellationToken) => {
+            options.OnRejected = async (context, cancellationToken) => {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
                 {
                     context.HttpContext.Response.Headers.RetryAfter =
@@ -37,9 +39,7 @@ public static class RateLimitingExtensions
                 }
 
                 context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                context.HttpContext.Response.WriteAsync("Too many requests. Please try again later.", cancellationToken);
-
-                return new ValueTask();
+                await context.HttpContext.Response.WriteAsync("Too many requests. Please try again later.", cancellationToken);
             };
         });
     }

@@ -41,6 +41,7 @@ internal sealed class InMemoryCacheService(IMemoryCache cache) : ICacheService
             if (!isFound)
             {
                 keysToResolve.Add(key);
+                continue;
             }
 
             results.Add(key, value!);

@@ -13,8 +13,8 @@ public class MetricsService : IMetricsService
     public MetricsService(IMeterFactory meterFactory)
     {
         using var meter = meterFactory.Create(ServiceName);
-        registeredUsersCounter = meter.CreateCounter<long>($"{ServiceName}.users.registered.total", "Number of registered users");
-        activeUsersCounter = meter.CreateCounter<long>($"{ServiceName}.users.active.total", "Number of active users");
+        registeredUsersCounter = meter.CreateCounter<long>($"{ServiceName}.users.registered.total", description: "Number of registered users");
+        activeUsersCounter = meter.CreateCounter<long>($"{ServiceName}.users.active.total", description: "Number of active users");
     }
 
     public void RecordRegisteredUser()

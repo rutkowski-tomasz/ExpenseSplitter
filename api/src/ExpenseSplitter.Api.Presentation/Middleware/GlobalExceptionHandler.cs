@@ -26,6 +26,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         var problemDetails = GetProblemDetails(exception, httpContext);
         
+        httpContext.Response.StatusCode = problemDetails.Status!.Value;
+
         var problemDetailsService = httpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
         
         await problemDetailsService.WriteAsync(new ProblemDetailsContext
@@ -57,6 +59,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 Title = "Validation error",
                 Detail = "One or more validation errors has occurred",
                 Extensions = { ["errors"] = validationException.Errors }
+            },
+            ConcurrencyException => new ProblemDetails
+            {
+                Instance = $"{httpContext.Request.Method} {httpContext.Request.Path}",
+                Status = StatusCodes.Status409Conflict,
+                Type = "Conflict",
+                Title = "Conflict",
+                Detail = ConcurrencyException.ConcurrencyAppError.Description
             },
             _ => new ProblemDetails
             {

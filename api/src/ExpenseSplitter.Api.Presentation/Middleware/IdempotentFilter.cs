@@ -2,7 +2,7 @@ using ExpenseSplitter.Api.Application.Abstractions.Idempotency;
 
 namespace ExpenseSplitter.Api.Presentation.Middleware;
 
-// Note there is also IdempotentFilter which works on command, query level
+// Note there is also IdempotentBehavior which works on command level
 internal sealed class IdempotentFilter : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(
@@ -19,8 +19,10 @@ internal sealed class IdempotentFilter : IEndpointFilter
         }
 
         var idempotencyKey = idempotencyKeyResult.Value;
+        var request = context.GetArgument<object>(0);
         var processedRequestResult = await idempotencyService.GetProcessedRequest<ProcessedIdempotentRequest>(
             idempotencyKey,
+            request,
             context.HttpContext.RequestAborted
         );
 
@@ -43,6 +45,7 @@ internal sealed class IdempotentFilter : IEndpointFilter
 
         await idempotencyService.SaveIdempotentRequest(
             idempotencyKey,
+            request,
             idempotentRequest,
             context.HttpContext.RequestAborted
         );

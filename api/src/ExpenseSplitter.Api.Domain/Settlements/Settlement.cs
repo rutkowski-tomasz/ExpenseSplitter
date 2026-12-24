@@ -89,13 +89,13 @@ public sealed class Settlement : AggregateRoot<SettlementId>
     
     public Result RemoveParticipant(ParticipantId participantId)
     {
-        var allocation = participants.FirstOrDefault(x => x.Id == participantId);
-        if (allocation is null)
+        var participant = participants.FirstOrDefault(x => x.Id == participantId);
+        if (participant is null)
         {
             return Result.Failure(SettlementErrors.ParticipantNotFound);
         }
 
-        participants.Remove(allocation);
+        participants.Remove(participant);
 
         return Result.Success();
     }

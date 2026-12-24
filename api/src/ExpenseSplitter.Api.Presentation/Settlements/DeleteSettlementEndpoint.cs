@@ -10,7 +10,8 @@ public class DeleteSettlementEndpoint() : Endpoint<DeleteSettlementRequest, Dele
     Endpoints.Settlements.Delete("{settlementId}").ProducesErrorCodes([
         StatusCodes.Status403Forbidden,
         StatusCodes.Status412PreconditionFailed,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new DeleteSettlementCommand(request.SettlementId)
 );

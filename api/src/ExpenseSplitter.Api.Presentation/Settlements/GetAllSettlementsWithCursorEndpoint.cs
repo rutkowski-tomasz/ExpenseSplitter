@@ -12,7 +12,9 @@ public record GetAllSettlementsWithCursorResponse(
 );
 
 public class GetAllSettlementsWithCursorEndpoint() : Endpoint<GetAllSettlementsWithCursorRequest, GetAllSettlementsWithCursorQuery, GetAllSettlementsWithCursorQueryResult, GetAllSettlementsWithCursorResponse>(
-    Endpoints.Settlements.Get("cursor"),
+    Endpoints.Settlements.Get("cursor").ProducesErrorCodes([
+        StatusCodes.Status400BadRequest
+    ]),
     request => new GetAllSettlementsWithCursorQuery(request.Cursor, request.Limit),
     result => new GetAllSettlementsWithCursorResponse(
         result.Settlements.Select(settlement => new GetAllSettlementsResponseSettlement(

@@ -25,16 +25,17 @@ public class CreateExpenseEndpoint() : Endpoint<CreateExpenseRequest, CreateExpe
     Endpoints.Expenses.Post("").ProducesErrorCodes([
         StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new CreateExpenseCommand(
         request.Body.Name,
         request.Body.PaymentDate,
         request.Body.SettlementId,
         request.Body.PayingParticipantId,
-        request.Body.Allocations.Select(x => new CreateExpenseCommandAllocation(
-            x.ParticipantId,
-            x.Value
+        (request.Body.Allocations ?? []).Select(x => new CreateExpenseCommandAllocation(
+            x?.ParticipantId ?? Guid.Empty,
+            x?.Value ?? 0
         ))
     ),
     result => result,

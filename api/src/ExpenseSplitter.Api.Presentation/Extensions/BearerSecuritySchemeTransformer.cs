@@ -26,14 +26,6 @@ internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvi
 
             document.Components ??= new OpenApiComponents();
             document.Components.SecuritySchemes = requirements;
-
-            foreach (var operation in document.Paths.Values.SelectMany(path => path.Operations))
-            {
-                operation.Value.Security?.Add(new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference("Bearer")] = []
-                });
-            }
         }
     }
 }

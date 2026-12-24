@@ -86,6 +86,20 @@ public class DeleteSettlementCommandHandlerTests
         response.IsSuccess.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Handle_ShouldFail_WhenIfMatchHeaderDoesNotMatchLastModified()
+    {
+        settlement.LastModified = fixture.Create<DateTime>();
+        etagService.HasIfMatchConflict(settlement.LastModified).Returns(true);
+
+        var command = BuildCommand();
+
+        var response = await handler.Handle(command, default);
+
+        response.IsFailure.Should().BeTrue();
+        response.AppError.Should().Be(SettlementErrors.IfMatchHeaderConflict);
+    }
+
     private DeleteSettlementCommand BuildCommand()
     {
         return fixture

@@ -55,9 +55,8 @@ internal sealed class SettlementRepository(ApplicationDbContext dbContext)
 
         if (hasMore)
         {
-            var lastItem = items[^1];
-            nextCursor = SettlementCursor.Encode(lastItem.UpdatedOnUtc);
             items.RemoveAt(items.Count - 1);
+            nextCursor = SettlementCursor.Encode(items[^1].UpdatedOnUtc);
         }
 
         return new SettlementPageResult(items, nextCursor, hasMore);

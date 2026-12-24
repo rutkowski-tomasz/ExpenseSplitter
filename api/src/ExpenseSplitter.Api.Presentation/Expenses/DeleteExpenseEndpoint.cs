@@ -11,7 +11,8 @@ public record DeleteExpenseRequest(
 public class DeleteExpenseEndpoint() : Endpoint<DeleteExpenseRequest, DeleteExpenseCommand>(
     Endpoints.Expenses.Delete("{expenseId}").ProducesErrorCodes([
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new DeleteExpenseCommand(request.ExpenseId)
 );

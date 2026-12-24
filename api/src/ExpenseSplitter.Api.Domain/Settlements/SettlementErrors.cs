@@ -33,4 +33,9 @@ public static class SettlementErrors
         ErrorType.NotFound,
         "The participant with the specified identifier was not found in settlement"
     );
+
+    public static readonly AppError ParticipantHasExpenses = new(
+        ErrorType.Conflict,
+        "Can't remove participant who paid for or is allocated in an expense"
+    );
 }

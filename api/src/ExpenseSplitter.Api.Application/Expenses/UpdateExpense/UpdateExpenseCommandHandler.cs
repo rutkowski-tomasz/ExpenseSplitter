@@ -34,7 +34,16 @@ public class UpdateExpenseCommandHandler(
         }
 
         var settlement = await settlementRepository.GetById(expense.SettlementId, cancellationToken);
-        settlement!.SetUpdatedOnUtc(timeProvider.UtcNow);
+
+        if (!settlement!.AreAllParticipantsInSettlement([
+            ..request.Allocations.Select(x => new ParticipantId(x.ParticipantId)),
+            new ParticipantId(request.PayingParticipantId)
+        ]))
+        {
+            return Result.Failure(ParticipantErrors.NotFound);
+        }
+
+        settlement.SetUpdatedOnUtc(timeProvider.UtcNow);
 
         var updateResult = UpdateExpense(expense, request);
         if (updateResult.IsFailure)

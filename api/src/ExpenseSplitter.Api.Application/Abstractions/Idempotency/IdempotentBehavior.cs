@@ -32,6 +32,7 @@ internal sealed class IdempotentBehavior<TRequest, TResponse>(IIdempotencyServic
         var parsedIdempotencyKey = getIdempotencyKey.Value;
         var (isProcessed, cachedResponse) = await service.GetProcessedRequest<string>(
             parsedIdempotencyKey,
+            request,
             cancellationToken
         );
         
@@ -42,9 +43,13 @@ internal sealed class IdempotentBehavior<TRequest, TResponse>(IIdempotencyServic
         }
         
         var response = await next(cancellationToken);
+        if (response.IsFailure)
+        {
+            return response;
+        }
 
         var serialized = JsonSerializer.Serialize(response, JsonSerializerConfig.JsonSerializerOptions);
-        await service.SaveIdempotentRequest(parsedIdempotencyKey, serialized, cancellationToken);
+        await service.SaveIdempotentRequest(parsedIdempotencyKey, request, serialized, cancellationToken);
 
         return response;
     }
@@ -54,7 +59,8 @@ public class ResultJsonConverterFactory : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert)
     {
-        return typeToConvert.IsGenericType && 
+        return typeToConvert == typeof(Result) ||
+               typeToConvert.IsGenericType &&
                typeToConvert.GetGenericTypeDefinition() == typeof(Result<>);
     }
 
@@ -62,6 +68,11 @@ public class ResultJsonConverterFactory : JsonConverterFactory
         Type typeToConvert, 
         JsonSerializerOptions options)
     {
+        if (typeToConvert == typeof(Result))
+        {
+            return new ResultJsonConverter();
+        }
+
         var valueType = typeToConvert.GetGenericArguments()[0];
         
         var converterInstance = (JsonConverter)Activator.CreateInstance(
@@ -75,6 +86,39 @@ public class ResultJsonConverterFactory : JsonConverterFactory
     }
 }
 
+public class ResultJsonConverter : JsonConverter<Result>
+{
+    public override Result Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options)
+    {
+        using var jsonDocument = JsonDocument.ParseValue(ref reader);
+        var root = jsonDocument.RootElement;
+
+        return root.GetProperty("IsSuccess").GetBoolean()
+            ? Result.Success()
+            : Result.Failure(root.GetProperty("AppError").Deserialize<AppError>(options)!);
+    }
+
+    public override void Write(
+        Utf8JsonWriter writer,
+        Result value,
+        JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        writer.WriteBoolean("IsSuccess", value.IsSuccess);
+
+        if (value.IsFailure)
+        {
+            writer.WritePropertyName("AppError");
+            JsonSerializer.Serialize(writer, value.AppError, options);
+        }
+
+        writer.WriteEndObject();
+    }
+}
+
 public class ResultJsonConverter<TValue> : JsonConverter<Result<TValue>>
 {
     public override Result<TValue> Read(
@@ -85,30 +129,9 @@ public class ResultJsonConverter<TValue> : JsonConverter<Result<TValue>>
         using var jsonDocument = JsonDocument.ParseValue(ref reader);
         var root = jsonDocument.RootElement;
 
-        if (root.TryGetProperty("IsSuccess", out var isSuccessProperty) && 
-            root.TryGetProperty("AppError", out var appErrorProperty))
-        {
-            var isSuccess = isSuccessProperty.GetBoolean();
-
-            if (isSuccess)
-            {
-                if (root.TryGetProperty("Value", out var valueProperty))
-                {
-                    var value = valueProperty.ValueKind != JsonValueKind.Null
-                        ? JsonSerializer.Deserialize<TValue>(valueProperty.GetRawText(), options)
-                        : default;
-                    
-                    return Result.Success(value!);
-                }
-                
-                return Result.Success<TValue>(default!);
-            }
-
-            var appError = JsonSerializer.Deserialize<AppError>(appErrorProperty.GetRawText(), options);
-            return Result.Failure<TValue>(appError!);
-        }
-
-        throw new JsonException("Invalid Result JSON format");
+        return root.GetProperty("IsSuccess").GetBoolean()
+            ? Result.Success(root.GetProperty("Value").Deserialize<TValue>(options)!)
+            : Result.Failure<TValue>(root.GetProperty("AppError").Deserialize<AppError>(options)!);
     }
 
     public override void Write(

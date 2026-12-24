@@ -1,10 +1,13 @@
 using AutoFixture.Dsl;
 using ExpenseSplitter.Api.Application.Abstractions.Clock;
+using ExpenseSplitter.Api.Application.Exceptions;
 using ExpenseSplitter.Api.Application.Settlements.UpdateSettlement;
 using ExpenseSplitter.Api.Domain.Abstractions;
+using ExpenseSplitter.Api.Domain.Expenses;
 using ExpenseSplitter.Api.Domain.Participants;
 using ExpenseSplitter.Api.Domain.Settlements;
 using ExpenseSplitter.Api.Domain.SettlementUsers;
+using NSubstitute.ExceptionExtensions;
 
 namespace ExpenseSplitter.Api.Application.UnitTests.Settlements;
 
@@ -13,6 +16,7 @@ public class UpdateSettlementCommandHandlerTests
     private readonly Fixture fixture = CustomFixture.Create();
     private readonly ISettlementUserRepository settlementUserRepository = Substitute.For<ISettlementUserRepository>();
     private readonly ISettlementRepository settlementRepository = Substitute.For<ISettlementRepository>();
+    private readonly IExpenseRepository expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IDateTimeProvider dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly UpdateSettlementCommandHandler handler;
@@ -39,6 +43,7 @@ public class UpdateSettlementCommandHandlerTests
         handler = new UpdateSettlementCommandHandler(
             settlementUserRepository,
             settlementRepository,
+            expenseRepository,
             dateTimeProvider,
             unitOfWork
         );
@@ -121,6 +126,58 @@ public class UpdateSettlementCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldReturnFailure_WhenRemovedParticipantPaidForExpense()
+    {
+        var removedParticipantId = settlement.Participants[0].Id;
+        var remainingParticipantId = settlement.Participants[1].Id;
+
+        await AssertParticipantCannotBeRemoved(
+            removedParticipantId,
+            payingParticipantId: removedParticipantId,
+            allocationParticipantId: remainingParticipantId
+        );
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnFailure_WhenRemovedParticipantIsAllocatedInExpense()
+    {
+        var removedParticipantId = settlement.Participants[0].Id;
+        var remainingParticipantId = settlement.Participants[1].Id;
+
+        await AssertParticipantCannotBeRemoved(
+            removedParticipantId,
+            payingParticipantId: remainingParticipantId,
+            allocationParticipantId: removedParticipantId
+        );
+    }
+
+    [Fact]
+    public async Task Handle_ShouldRemoveParticipant_WhenOnlyOthersHaveExpenses()
+    {
+        var removedParticipantId = settlement.Participants[0].Id;
+        var remainingParticipantId = settlement.Participants[1].Id;
+        MockExpense(remainingParticipantId, remainingParticipantId);
+
+        var result = await handler.Handle(ComposeCommandWithout(removedParticipantId), default);
+
+        result.IsSuccess.Should().BeTrue();
+        settlement.Participants.Should().ContainSingle(x => x.Id == remainingParticipantId);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnConflict_WhenDbConcurrencyExceptionOccurs()
+    {
+        unitOfWork
+            .SaveChangesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConcurrencyException("concurrency", new Exception()));
+
+        var result = await handler.Handle(ComposeCommand().Create(), default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Type.Should().Be(ErrorType.Conflict);
+    }
+
+    [Fact]
     public async Task Handle_ShouldAddParticipants_WhenNotPresentInRepository()
     {
         var firstParticipantId = settlement.Participants[0].Id;
@@ -175,6 +232,48 @@ public class UpdateSettlementCommandHandlerTests
         result.AppError.Type.Should().Be(ParticipantErrors.NicknameEmpty.Type);
     }
     
+    private async Task AssertParticipantCannotBeRemoved(
+        ParticipantId removedParticipantId,
+        ParticipantId payingParticipantId,
+        ParticipantId allocationParticipantId
+    )
+    {
+        MockExpense(payingParticipantId, allocationParticipantId);
+
+        var result = await handler.Handle(ComposeCommandWithout(removedParticipantId), default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Should().Be(SettlementErrors.ParticipantHasExpenses);
+        settlement.Participants.Should().Contain(x => x.Id == removedParticipantId);
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void MockExpense(ParticipantId payingParticipantId, ParticipantId allocationParticipantId)
+    {
+        var expense = Expense.Create(
+            fixture.Create<string>(),
+            fixture.Create<DateOnly>(),
+            settlement.Id,
+            payingParticipantId,
+            new Dictionary<ParticipantId, decimal> { [allocationParticipantId] = 10M }
+        ).Value;
+
+        expenseRepository
+            .GetAllBySettlementId(settlement.Id, Arg.Any<CancellationToken>())
+            .Returns([expense]);
+    }
+
+    private UpdateSettlementCommand ComposeCommandWithout(ParticipantId participantId)
+    {
+        return ComposeCommand()
+            .With(x => x.Participants, settlement.Participants
+                .Where(x => x.Id != participantId)
+                .Select(x => new UpdateSettlementCommandParticipant(x.Id.Value, x.Nickname))
+                .ToList()
+            )
+            .Create();
+    }
+
     private IPostprocessComposer<UpdateSettlementCommand> ComposeCommand()
     {
         var participants = settlement.Participants.Select(x => new UpdateSettlementCommandParticipant(

@@ -26,17 +26,18 @@ public class UpdateExpenseEndpoint() : Endpoint<UpdateExpenseRequest, UpdateExpe
     Endpoints.Expenses.Put("{expenseId}").ProducesErrorCodes([
         StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new UpdateExpenseCommand(
         request.ExpenseId,
         request.Body.Title,
         request.Body.PaymentDate,
         request.Body.PayingParticipantId,
-        request.Body.Allocations.Select(x => new UpdateExpenseCommandAllocation(
-            x.Id,
-            x.ParticipantId,
-            x.Value
+        (request.Body.Allocations ?? []).Select(x => new UpdateExpenseCommandAllocation(
+            x?.Id,
+            x?.ParticipantId ?? Guid.Empty,
+            x?.Value ?? 0
         ))
     )
 );

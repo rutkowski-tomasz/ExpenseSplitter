@@ -1,10 +1,11 @@
+using AutoFixture.Dsl;
 using ExpenseSplitter.Api.Application.Abstractions.Clock;
 using ExpenseSplitter.Api.Application.Exceptions;
 using ExpenseSplitter.Api.Application.Expenses.UpdateExpense;
 using ExpenseSplitter.Api.Domain.Abstractions;
-using ExpenseSplitter.Api.Domain.Allocations;
 using ExpenseSplitter.Api.Domain.Common;
 using ExpenseSplitter.Api.Domain.Expenses;
+using ExpenseSplitter.Api.Domain.Participants;
 using ExpenseSplitter.Api.Domain.Settlements;
 using ExpenseSplitter.Api.Domain.SettlementUsers;
 using NSubstitute.ExceptionExtensions;
@@ -66,14 +67,7 @@ public class UpdateExpenseCommandHandlerTests
     [Fact]
     public async Task Handle_ShouldUpdateExpense_WhenValidRequest()
     {
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
-            .With(x => x.Allocations, fixture
-                .Build<UpdateExpenseCommandAllocation>()
-                .With(y => y.Id, (Guid?) null)
-                .CreateMany()
-            )
-            .Create();
+        var request = ComposeCommand().Create();
 
         var result = await handler.Handle(request, default);
 
@@ -112,31 +106,29 @@ public class UpdateExpenseCommandHandlerTests
     [Fact]
     public async Task Handle_ShouldReturnFailure_WhenUpdateTitleIsEmpty()
     {
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Title, "")
             .Create();
 
         var result = await handler.Handle(request, default);
 
         result.IsFailure.Should().BeTrue();
-        result.AppError.Type.Should().Be(ExpenseErrors.EmptyTitle.Type);
+        result.AppError.Should().Be(ExpenseErrors.EmptyTitle);
     }
 
     [Fact]
     public async Task Handle_ShouldReturnFailure_WhenAllocationAmountIsNegative()
     {
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
-                new(Guid.CreateVersion7(), Guid.CreateVersion7(), -1M)
+                new(Guid.CreateVersion7(), settlement.Participants[0].Id.Value, -1M)
             ])
             .Create();
 
         var result = await handler.Handle(request, default);
 
         result.IsFailure.Should().BeTrue();
-        result.AppError.Type.Should().Be(AmountErrors.NegativeValue.Type);
+        result.AppError.Should().Be(AmountErrors.NegativeValue);
     }
 
     [Fact]
@@ -145,8 +137,7 @@ public class UpdateExpenseCommandHandlerTests
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[0].Id);
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[1].Id);
             
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
                 new (expense.Allocations[1].Id.Value, settlement.Participants[1].Id.Value, 3M),
                 new (expense.Allocations[0].Id.Value, settlement.Participants[0].Id.Value, 1M)
@@ -163,18 +154,17 @@ public class UpdateExpenseCommandHandlerTests
     [Fact]
     public async Task Handle_ShouldReturnFailure_WhenTryingToCreateAllocationWithNonPositiveAmount()
     {
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
-                new (null, Guid.CreateVersion7(), -0.01M),
-                new (null, Guid.CreateVersion7(), 1M)
+                new (null, settlement.Participants[0].Id.Value, -0.01M),
+                new (null, settlement.Participants[1].Id.Value, 1M)
             ])
             .Create();
         
         var result = await handler.Handle(request, default);
 
         result.IsFailure.Should().BeTrue();
-        result.AppError.Type.Should().Be(AmountErrors.NegativeValue.Type);
+        result.AppError.Should().Be(AmountErrors.NegativeValue);
     }
     
     [Fact]
@@ -183,8 +173,7 @@ public class UpdateExpenseCommandHandlerTests
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[0].Id);
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[1].Id);
 
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
                 new (expense.Allocations[0].Id.Value, expense.Allocations[0].ParticipantId.Value, -1M),
                 new (expense.Allocations[1].Id.Value, expense.Allocations[1].ParticipantId.Value, 3M)
@@ -194,7 +183,7 @@ public class UpdateExpenseCommandHandlerTests
         var result = await handler.Handle(request, default);
 
         result.IsFailure.Should().BeTrue();
-        result.AppError.Type.Should().Be(AmountErrors.NegativeValue.Type);
+        result.AppError.Should().Be(AmountErrors.NegativeValue);
     }
     
     [Fact]
@@ -203,8 +192,7 @@ public class UpdateExpenseCommandHandlerTests
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[0].Id);
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[1].Id);
 
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
                 new (expense.Allocations[1].Id.Value, expense.Allocations[1].ParticipantId.Value, expense.Allocations[1].Amount.Value)
             ])
@@ -222,8 +210,7 @@ public class UpdateExpenseCommandHandlerTests
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[0].Id);
         expense.AddAllocation(Amount.Create(2M).Value, settlement.Participants[1].Id);
         
-        var request = fixture
-            .Build<UpdateExpenseCommand>()
+        var request = ComposeCommand()
             .With(x => x.Allocations, [
                 new (expense.Allocations[0].Id.Value, expense.Allocations[0].ParticipantId.Value, 1M),
                 new (expense.Allocations[1].Id.Value, expense.Allocations[1].ParticipantId.Value, 3M)
@@ -237,6 +224,107 @@ public class UpdateExpenseCommandHandlerTests
         var result = await handler.Handle(request, default);
 
         result.IsFailure.Should().BeTrue();
-        result.AppError.Type.Should().Be(ConcurrencyException.ConcurrencyAppError.Type);
+        result.AppError.Type.Should().Be(ErrorType.Conflict);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnFailure_WhenPayingParticipantIsNotInSettlement()
+    {
+        var request = ComposeCommand()
+            .With(x => x.PayingParticipantId, Guid.CreateVersion7())
+            .Create();
+
+        var result = await handler.Handle(request, default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Should().Be(ParticipantErrors.NotFound);
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnFailure_WhenAllocationParticipantIsNotInSettlement()
+    {
+        var request = ComposeCommand()
+            .With(x => x.Allocations, [
+                new (null, settlement.Participants[0].Id.Value, 1M),
+                new (null, Guid.CreateVersion7(), 1M)
+            ])
+            .Create();
+
+        var result = await handler.Handle(request, default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Should().Be(ParticipantErrors.NotFound);
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Validate_ShouldFail_WhenParticipantHasManyAllocations()
+    {
+        var duplicatedParticipantCommand = ComposeCommand()
+            .With(x => x.Allocations, [
+                new (null, settlement.Participants[0].Id.Value, 1M),
+                new (null, settlement.Participants[0].Id.Value, 2M)
+            ])
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(duplicatedParticipantCommand);
+
+        result.Errors.Should().Contain(x =>
+            x.PropertyName == nameof(UpdateExpenseCommand.Allocations) &&
+            x.ErrorMessage == "Each participant can have only one allocation"
+        );
+    }
+
+    [Fact]
+    public async Task Validate_ShouldFail_WhenPaymentDateIsInTheFuture()
+    {
+        var futurePaymentCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(futurePaymentCommand);
+
+        result.Errors.Should().ContainSingle(x => x.PropertyName == nameof(UpdateExpenseCommand.PaymentDate));
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess_WhenPaymentDateIsOneDayAheadOfUtc()
+    {
+        var nextDayPaymentCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(nextDayPaymentCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess()
+    {
+        var validCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.Today).AddDays(-1))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(validCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    private IPostprocessComposer<UpdateExpenseCommand> ComposeCommand()
+    {
+        var allocations = settlement.Participants
+            .Select(x => new UpdateExpenseCommandAllocation(null, x.Id.Value, fixture.Create<decimal>()))
+            .ToList();
+
+        return fixture
+            .Build<UpdateExpenseCommand>()
+            .With(x => x.PayingParticipantId, settlement.Participants[0].Id.Value)
+            .With(x => x.Allocations, allocations);
     }
 }

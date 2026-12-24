@@ -20,7 +20,10 @@ builder.Services.AddSerilog(config => config
 builder.Logging.AddOpenTelemetry(logging => logging.AddOtlpExporter());
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+builder.Services.AddOpenApi(options => options
+    .AddDocumentTransformer<BearerSecuritySchemeTransformer>()
+    .AddOperationTransformer<BearerSecurityRequirementTransformer>()
+);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -55,11 +58,11 @@ app.UseCors("AllowLocalhost8080");
 
 app.UseTraceIdMiddleware();
 
-app.UseUserContextMiddleware();
-
 app.UseCustomExceptionHandler();
 
 app.UseAuthentication();
+
+app.UseUserContextMiddleware();
 
 app.UseAuthorization();
 

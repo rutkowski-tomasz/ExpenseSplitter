@@ -8,9 +8,9 @@ public sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUse
 {
     public RegisterUserCommandValidator()
     {
-        RuleFor(c => c.Nickname).NotEmpty();
+        RuleFor(c => c.Nickname).NotEmpty().MaximumLength(50);
 
-        RuleFor(c => c.Email).EmailAddress();
+        RuleFor(c => c.Email).NotEmpty().EmailAddress().MaximumLength(200);
 
         RuleFor(c => c.Password).NotEmpty().MinimumLength(5);
     }
