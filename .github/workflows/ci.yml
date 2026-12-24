@@ -72,6 +72,43 @@ jobs:
       - name: Publish coverage in build summary
         run: cat CoverageReports/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
 
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: app/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
   # SonarQube disabled, just for demo purpose
   # scan:
   #   name: Scan
@@ -143,7 +180,7 @@ jobs:
           name: ${{ steps.version.outputs.new_tag }}
           body: ${{ steps.version.outputs.changelog }}
 
-      - name: Ouput version in summary
+      - name: Output version in summary
         run: |
           echo "🏷️ Version: ${{ steps.version.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
           if ${{ env.PushImage == 'true' }}; then

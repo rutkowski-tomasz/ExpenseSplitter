@@ -39,7 +39,7 @@ Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 {
-    "name": "Weekend tripos",
+    "name": "Weekend trip",
     "participantNames": [
         "Agata",
         "Blazej"

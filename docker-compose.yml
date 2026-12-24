@@ -3,15 +3,18 @@ services:
     image: ${DOCKER_REGISTRY-}expensesplitter-api
     container_name: expensesplitter-api
     build:
-      context: api/src
-      dockerfile: ExpenseSplitter.Api.Presentation/Dockerfile
+      context: api
+      dockerfile: src/ExpenseSplitter.Api.Presentation/Dockerfile
     depends_on:
-      - expensesplitter-db
-      - expensesplitter-idp
-      - expensesplitter-cache
+      expensesplitter-db:
+        condition: service_healthy
+      expensesplitter-idp:
+        condition: service_started
+      expensesplitter-cache:
+        condition: service_started
 
   expensesplitter-db:
-    image: postgres:latest
+    image: postgres:17-alpine
     container_name: expensesplitter-db
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
@@ -21,6 +24,11 @@ services:
       - ./.containers/expensesplitter-db:/var/lib/postgresql/data
     ports:
       - 5432:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   expensesplitter-idp:
     image: quay.io/keycloak/keycloak:26.0 # sleighzy/keycloak:16.1.0-arm64
@@ -30,7 +38,7 @@ services:
       - KC_BOOTSTRAP_ADMIN_USERNAME=${KEYCLOAK_ADMIN_USERNAME}
       - KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
-      - ./.containers/expensesplitter-idp:/opt/jboss/keycloak/standalone/data
+      - expensesplitter-idp:/opt/keycloak/data
       - ./.files/expensesplitter-idp-realm-export.json:/opt/keycloak/data/import/realm.json:ro
     ports:
       - 18080:8080
@@ -44,7 +52,7 @@ services:
       - 6379:6379
 
   expensesplitter-pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.20
     container_name: pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
@@ -52,6 +60,10 @@ services:
     ports:
       - 5050:80
     volumes:
-      - ./.containers/pgadmin:/var/lib/pgadmin
+      - expensesplitter-pgadmin:/var/lib/pgadmin
     depends_on:
       - expensesplitter-db
+
+volumes:
+  expensesplitter-idp:
+  expensesplitter-pgadmin:
