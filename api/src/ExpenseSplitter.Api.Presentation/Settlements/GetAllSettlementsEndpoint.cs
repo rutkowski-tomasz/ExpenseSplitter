@@ -19,7 +19,9 @@ public record GetAllSettlementsResponseSettlement(
 );
 
 public class GetAllSettlementsEndpoint() : Endpoint<GetAllSettlementsRequest, GetAllSettlementsQuery, GetAllSettlementsQueryResult, GetAllSettlementsResponse>(
-    Endpoints.Settlements.Get(""),
+    Endpoints.Settlements.Get("").ProducesErrorCodes([
+        StatusCodes.Status400BadRequest
+    ]),
     request => new GetAllSettlementsQuery(request.Page, request.PageSize),
     result => new GetAllSettlementsResponse(
         result.Settlements.Select(settlement => new GetAllSettlementsResponseSettlement(

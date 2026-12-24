@@ -35,13 +35,13 @@ public class LeaveSettlementCommandHandlerTests
     {
         var command = fixture
             .Build<LeaveSettlementCommand>()
-            .With(x => x.SettlemetId, Guid.Empty)
+            .With(x => x.SettlementId, Guid.Empty)
             .Create();
 
         var validator = new LeaveSettlementCommandValidator();
         var result = await validator.ValidateAsync(command);
 
-        result.Errors.Should().Contain(x => x.PropertyName == nameof(command.SettlemetId));
+        result.Errors.Should().Contain(x => x.PropertyName == nameof(command.SettlementId));
     }
 
     [Fact]
