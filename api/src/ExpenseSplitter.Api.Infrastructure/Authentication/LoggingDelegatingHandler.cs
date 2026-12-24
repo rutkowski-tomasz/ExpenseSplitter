@@ -13,14 +13,10 @@ public class LoggingDelegatingHandler(ILogger<LoggingDelegatingHandler> logger) 
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
-                var requestContent = request.Content is null
-                    ? string.Empty
-                    : await request.Content.ReadAsStringAsync(cancellationToken);
                 logger.LogInformation(
-                    "Sending HTTP request to {Method} {Uri} with {Content}",
+                    "Sending HTTP request to {Method} {Uri}",
                     request.Method,
-                    request.RequestUri,
-                    requestContent
+                    request.RequestUri
                 );
             }
 
@@ -29,12 +25,10 @@ public class LoggingDelegatingHandler(ILogger<LoggingDelegatingHandler> logger) 
 
             if (logger.IsEnabled(LogLevel.Information))
             {
-                var resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
                 logger.LogInformation(
-                    "Received HTTP response {StatusCode} in {Duration}ms with {Content}",
+                    "Received HTTP response {StatusCode} in {Duration}ms",
                     result.StatusCode,
-                    stopWatch.ElapsedMilliseconds,
-                    resultContent
+                    stopWatch.ElapsedMilliseconds
                 );
             }
 

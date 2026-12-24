@@ -1,6 +1,7 @@
 using ExpenseSplitter.Api.Application.Expenses.GetExpensesForSettlement;
 using ExpenseSplitter.Api.Domain.Expenses;
 using ExpenseSplitter.Api.Domain.Settlements;
+using ExpenseSplitter.Api.Domain.SettlementUsers;
 
 namespace ExpenseSplitter.Api.Application.UnitTests.Expenses;
 
@@ -9,12 +10,17 @@ public class GetExpensesForSettlementQueryHandlerTests
     private readonly GetExpensesForSettlementQueryHandler handler;
     private readonly Fixture fixture = CustomFixture.Create();
     private readonly IExpenseRepository expenseRepository = Substitute.For<IExpenseRepository>();
+    private readonly ISettlementUserRepository settlementUserRepository = Substitute.For<ISettlementUserRepository>();
     private readonly GetExpensesForSettlementQuery query;
 
     public GetExpensesForSettlementQueryHandlerTests()
     {
-        handler = new GetExpensesForSettlementQueryHandler(expenseRepository);
+        handler = new GetExpensesForSettlementQueryHandler(expenseRepository, settlementUserRepository);
         query = fixture.Create<GetExpensesForSettlementQuery>();
+
+        settlementUserRepository
+            .CanUserAccessSettlement(new SettlementId(query.SettlementId), Arg.Any<CancellationToken>())
+            .Returns(true);
     }
 
     [Fact]
@@ -41,6 +47,21 @@ public class GetExpensesForSettlementQueryHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Should().NotBeNull();
         result.Value.Expenses.Should().HaveCount(0);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldFail_WhenUserCannotAccessSettlement()
+    {
+        MockExpenseRepositoryGetPagedBySettlementId(fixture.CreateMany<Expense>(2).ToList());
+
+        settlementUserRepository
+            .CanUserAccessSettlement(new SettlementId(query.SettlementId), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var result = await handler.Handle(query, default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Should().Be(SettlementErrors.Forbidden);
     }
 
     private void MockExpenseRepositoryGetPagedBySettlementId(List<Expense> expenses)
