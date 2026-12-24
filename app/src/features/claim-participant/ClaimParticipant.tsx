@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, DollarSign } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { useGetSettlementQuery, useClaimParticipantMutation } from './claim-participant-api';
 import { Helmet } from 'react-helmet';
 import { Loading } from '../loading/Loading';
 import { Error } from '../error/Error';
+import { getErrorMessage } from '~/lib/api-error';
 
 export function ClaimParticipant() {
   const { settlementId } = useParams<{ settlementId: string }>();
@@ -27,7 +28,7 @@ export function ClaimParticipant() {
           navigate(`/settlements/${settlementId}`);
         },
         onError: (error) => {
-          setFormError(error instanceof Error ? error.message : "Failed to claim participant. Please try again.");
+          setFormError(getErrorMessage(error, 'Failed to claim participant. Please try again.'));
         },
       }
     );
@@ -53,6 +54,7 @@ export function ClaimParticipant() {
           <Button 
             variant="ghost" 
             size="icon"
+            aria-label="Back to dashboard"
             onClick={() => navigate('/dashboard')}
             className="shrink-0"
           >

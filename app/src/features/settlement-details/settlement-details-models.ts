@@ -7,7 +7,7 @@ export interface GetSettlementResponse {
   name: string;
   inviteCode: string;
   totalCost: number;
-  yourCost?: number;
+  yourCost?: number | null;
   claimedParticipantId?: string;
   creatorUserId: string;
   participants: GetSettlementResponseParticipant[];

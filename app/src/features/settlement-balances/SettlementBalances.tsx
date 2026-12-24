@@ -3,10 +3,13 @@ import { Badge } from '~/components/ui/badge';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { DollarSign } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useGetSettlementBalancesQuery } from './settlement-balances-api';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { CardLoading } from '../loading/CardLoading';
 import { CardError } from '../error/CardError';
+import { getPrefilledExpensePath } from '~/features/expense-form/expense-prefill';
+import { formatCurrency, todayIsoDate } from '~/lib/format';
 
 interface Participant {
   id: string;
@@ -20,6 +23,7 @@ interface SettlementBalancesProps {
 }
 
 export function SettlementBalances({ settlementId, participants, claimedParticipantId }: SettlementBalancesProps) {
+  const navigate = useNavigate();
   const { data: reimbursementData, isLoading, error } = useGetSettlementBalancesQuery(settlementId);
 
   const getParticipantName = (participantId: string) => {
@@ -74,8 +78,7 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                       ${balance.value === 0 ? 'bg-gray-100 text-gray-700' : ''}
                     `}
                   >
-                    {balance.value !== 0 && (balance.value > 0 ? '+' : '')}
-                    ${Math.abs(balance.value).toFixed(2)}
+                    {formatCurrency(balance.value, { signed: true })}
                   </Badge>
                 </div>
               </CardContent>
@@ -107,7 +110,7 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                   <div className="flex items-center gap-3">
                     <Avatar className="w-8 h-8">
                       <AvatarFallback className="text-xs bg-white text-primary">
-                        {fromParticipantName.charAt(0)}
+                        {fromParticipantName.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="text-sm">
@@ -127,28 +130,20 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold">${reimbursement.value.toFixed(2)}</div>
+                    <div className="font-bold">{formatCurrency(reimbursement.value)}</div>
                     <Button
                       size="sm"
                       variant="secondary"
                       className="mt-1 h-6 text-xs"
-                      onClick={() => {
-                        const prefill = {
-                          name: `Settlement payment`,
-                          paymentDate: new Date().toISOString().split('T')[0],
-                          payingParticipantId: reimbursement.fromParticipantId,
-                          allocations: participants.map(p => ({
-                            participantId: p.id,
-                            value:
-                              p.id === reimbursement.toParticipantId
-                                ? reimbursement.value
-                                : 0,
-                          })),
-                        };
-                        window.location.assign(
-                          `/settlements/${settlementId}/expenses/create?prefill=${encodeURIComponent(JSON.stringify(prefill))}`
-                        );
-                      }}
+                      onClick={() => navigate(getPrefilledExpensePath(settlementId, {
+                        name: 'Settlement payment',
+                        paymentDate: todayIsoDate(),
+                        payingParticipantId: reimbursement.fromParticipantId,
+                        allocations: [{
+                          participantId: reimbursement.toParticipantId,
+                          value: reimbursement.value,
+                        }],
+                      }))}
                     >
                       Settle
                     </Button>

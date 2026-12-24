@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader } from '~/components/ui/card';
 import { Badge } from '~/components/ui/badge';
 import { Users, Calendar, DollarSign, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { formatCurrency, pluralize } from '~/lib/format';
 
 interface Settlement {
   id: string;
@@ -13,23 +15,24 @@ interface Settlement {
 
 interface SettlementCardProps {
   settlement: Settlement;
-  onClick: () => void;
 }
 
-export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
+export function SettlementCard({ settlement }: SettlementCardProps) {
   const isOwed = settlement.userBalance > 0;
   const isOwing = settlement.userBalance < 0;
   const hasBalance = settlement.userBalance !== 0;
 
   return (
-    <Card 
-      className="shadow-card hover:shadow-card-hover transition-all duration-300 border-0 cursor-pointer group"
-      onClick={onClick}
-    >
+    <Card className="relative shadow-card hover:shadow-card-hover transition-all duration-300 border-0 group">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-lg text-card-foreground group-hover:text-primary transition-colors">
-            {settlement.name}
+            <Link
+              to={`/settlements/${settlement.id}`}
+              className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+            >
+              {settlement.name}
+            </Link>
           </h3>
           <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all duration-300" />
         </div>
@@ -37,7 +40,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Users className="w-4 h-4" />
-            <span>{settlement.participantCount} people</span>
+            <span>{settlement.participantCount} {pluralize(settlement.participantCount, 'person', 'people')}</span>
           </div>
           <div className="flex items-center gap-1">
             <Calendar className="w-4 h-4" />
@@ -52,7 +55,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
             <DollarSign className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Total expenses</span>
           </div>
-          <span className="font-medium">${settlement.totalExpenses.toFixed(2)}</span>
+          <span className="font-medium">{formatCurrency(settlement.totalExpenses)}</span>
         </div>
         
         {hasBalance && (
@@ -66,7 +69,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
                 ${isOwing ? 'bg-red-100 text-red-700 hover:bg-red-200' : ''}
               `}
             >
-              {isOwed ? '+' : ''}${settlement.userBalance.toFixed(2)}
+              {formatCurrency(settlement.userBalance, { signed: true })}
             </Badge>
           </div>
         )}

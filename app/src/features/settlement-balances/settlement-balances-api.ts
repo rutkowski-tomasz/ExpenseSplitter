@@ -13,7 +13,6 @@ export function useGetSettlementBalancesQuery(settlementId: string) {
     queryFn: async () => {
       return await getSettlementBalances(settlementId);
     },
-    retry: 1,
     staleTime: 5 * 60 * 1000,
     enabled: !!settlementId,
   });

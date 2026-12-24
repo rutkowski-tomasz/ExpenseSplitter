@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '~/components/ui/button';
@@ -11,28 +10,21 @@ import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { loginFormSchema, type LoginFormData } from './login-models';
 import { useMutation } from '@tanstack/react-query';
-import { Result } from 'neverthrow';
 import { Helmet } from 'react-helmet';
+import { readReturnTo, withReturnTo } from '~/lib/return-to';
 
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const { token, isAuthenticated } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated } = useAuthStore();
+  const returnTo = readReturnTo(searchParams);
 
   const loginMutation = useMutation({
     mutationFn: ({ email, password }: LoginFormData) =>
       useAuthStore.getState().login(email, password),
-    onSuccess: (result: Result<any, any>) => {
-      result.match(
-        () => {
-          setFormError(null);
-          navigate('/dashboard');
-        },
-        (error) => {
-          setFormError(error.detail || error.title || 'Invalid credentials');
-        }
-      );
+    onSuccess: (result) => {
+      setFormError(result.isErr() ? result.error.message : null);
     },
   });
 
@@ -44,12 +36,6 @@ export function Login() {
     },
   });
 
-  useEffect(() => {
-    if (token && isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [token, isAuthenticated, navigate]);
-
   const onSubmit = (data: LoginFormData) => {
     setFormError(null);
     loginMutation.mutate({
@@ -57,6 +43,9 @@ export function Login() {
       password: data.password,
     });
   };
+
+  if (isAuthenticated)
+    return <Navigate to={returnTo} replace />;
 
   return (
     <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
@@ -103,6 +92,7 @@ export function Login() {
                     variant="ghost"
                     size="icon"
                     className="absolute right-1 top-1 h-10 w-10"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
                     disabled={loginMutation.isPending}
                   >
@@ -119,7 +109,10 @@ export function Login() {
               disabled={loginMutation.isPending}
             >
               {loginMutation.isPending ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="sr-only">Signing in...</span>
+                </>
               ) : (
                 <>
                   <LogIn className="mr-2" size={18} />
@@ -131,7 +124,7 @@ export function Login() {
 
           <div className="mt-6 text-center">
             <Link
-              to="/register"
+              to={withReturnTo('/register', returnTo)}
               className="text-sm text-muted-foreground hover:text-primary transition-colors"
             >
               Don't have an account? Sign up

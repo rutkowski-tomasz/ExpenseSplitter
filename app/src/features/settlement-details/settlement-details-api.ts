@@ -28,7 +28,6 @@ export function useGetSettlementQuery(
     queryFn: async () => {
       return await getSettlement(settlementId);
     },
-    retry: 1,
     staleTime: 5 * 60 * 1000,
     enabled: !!settlementId,
     ...options,
@@ -40,7 +39,8 @@ export function useDeleteSettlementMutation() {
   return useMutation({
     mutationFn: deleteSettlement,
     onSuccess: (_, settlementId) => {
-      queryClient.removeQueries({ queryKey: ['settlement', settlementId, 'details'] });
+      queryClient.removeQueries({ queryKey: ['settlement', settlementId] });
+      queryClient.removeQueries({ queryKey: ['expenses', settlementId] });
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });
@@ -51,7 +51,8 @@ export function useLeaveSettlementMutation() {
   return useMutation({
     mutationFn: leaveSettlement,
     onSuccess: (_, settlementId) => {
-      queryClient.removeQueries({ queryKey: ['settlement', settlementId, 'details'] });
+      queryClient.removeQueries({ queryKey: ['settlement', settlementId] });
+      queryClient.removeQueries({ queryKey: ['expenses', settlementId] });
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });

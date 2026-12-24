@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Plus, X, Calculator, DollarSign } from 'lucide-react';
+import { ArrowLeft, Calculator, DollarSign } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '~/components/ui/button';
@@ -8,146 +7,85 @@ import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useCreateExpenseMutation, useUpdateExpenseMutation } from './expense-form-api';
 import { useGetSettlementQuery } from '~/features/settlement-details/settlement-details-api';
+import { type GetSettlementResponse } from '~/features/settlement-details/settlement-details-models';
 import { useGetExpenseAndSettlementQuery } from '~/features/expense-details/expense-details-api';
+import { type ExpenseDetailsResponse } from '~/features/expense-details/expense-details-models';
 import { expenseFormSchema, type ExpenseFormData } from './expense-form-models';
+import { getExistingExpenseValues, getNewExpenseValues, getTotalAmount, splitEqually, toRequestAllocations } from './expense-form-values';
+import { parseExpensePrefill } from './expense-prefill';
+import { getErrorMessage } from '~/lib/api-error';
+import { formQueryOptions } from '~/lib/form-query';
+import { formatCurrency } from '~/lib/format';
 import { toast } from '~/hooks/use-toast';
 import { Helmet } from 'react-helmet';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { Loading } from '../loading/Loading';
+import { Error } from '../error/Error';
 
-interface ExpenseFormProps {
-  expenseId?: string;
+export function ExpenseForm() {
+  const { settlementId = '', expenseId = '' } = useParams<{ settlementId: string; expenseId: string }>();
+  const isEditMode = !!expenseId;
+
+  const settlementQuery = useGetSettlementQuery(settlementId, formQueryOptions);
+  const expenseQuery = useGetExpenseAndSettlementQuery(expenseId, settlementId, formQueryOptions);
+
+  if (!settlementQuery.isFetchedAfterMount || (isEditMode && !expenseQuery.isFetchedAfterMount))
+    return <Loading />;
+
+  if (!settlementQuery.isSuccess || (isEditMode && !expenseQuery.isSuccess))
+    return <Error />;
+
+  return (
+    <ExpenseFormFields
+      key={expenseId}
+      settlement={settlementQuery.data}
+      expense={expenseQuery.data}
+    />
+  );
 }
 
-export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
-  const { settlementId, expenseId: paramExpenseId } = useParams<{ settlementId: string; expenseId: string }>();
-  const expenseId = propExpenseId || paramExpenseId;
+interface ExpenseFormFieldsProps {
+  settlement: GetSettlementResponse;
+  expense?: ExpenseDetailsResponse;
+}
+
+function ExpenseFormFields({ settlement, expense }: ExpenseFormFieldsProps) {
+  const settlementId = settlement.id;
   const navigate = useNavigate();
-  const location = useLocation();
-  const isEditMode = !!expenseId;
-  const formInitialized = useRef(false);
-  
+  const { search } = useLocation();
+  const isEditMode = !!expense;
+
   const createMutation = useCreateExpenseMutation();
   const updateMutation = useUpdateExpenseMutation();
-  
-  const { data: settlement, isLoading: isLoadingSettlement } = useGetSettlementQuery(
-    settlementId || ''
-  );
-  
-  const { data: existingExpense, isLoading: isLoadingExpense } = useGetExpenseAndSettlementQuery(
-    expenseId || '',
-    settlementId || '',
-    { enabled: isEditMode && !!expenseId && !!settlementId }
-  );
 
   const form = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
-    defaultValues: {
-      name: '',
-      paymentDate: new Date().toISOString().split('T')[0],
-      payingParticipantId: '',
-      allocations: [],
-    },
+    defaultValues: expense
+      ? getExistingExpenseValues(settlement, expense)
+      : getNewExpenseValues(settlement, parseExpensePrefill(search)),
   });
 
-  const watchedAllocations = form.watch('allocations');
-  const totalAmount = watchedAllocations.reduce((sum, allocation) => sum + allocation.value, 0);
-
-  useEffect(() => {
-    // Only initialize form once to prevent overriding user changes
-    if (formInitialized.current) return;
-
-    // Prefill from query param if present and not in edit mode
-    if (!isEditMode && location.search.includes('prefill=')) {
-      try {
-        const params = new URLSearchParams(location.search);
-        const prefillRaw = params.get('prefill');
-        if (prefillRaw) {
-          const prefill = JSON.parse(decodeURIComponent(prefillRaw));
-          if (prefill.name) form.setValue('name', prefill.name);
-          if (prefill.paymentDate) form.setValue('paymentDate', prefill.paymentDate);
-          if (prefill.payingParticipantId) form.setValue('payingParticipantId', prefill.payingParticipantId);
-          if (Array.isArray(prefill.allocations)) form.setValue('allocations', prefill.allocations);
-          formInitialized.current = true;
-          return;
-        }
-      } catch {}
-    }
-
-    if (isEditMode && existingExpense) {
-      // Populate form with existing expense data
-      form.setValue('name', existingExpense.title);
-      form.setValue('paymentDate', existingExpense.paymentDate);
-      form.setValue('payingParticipantId', existingExpense.payingParticipantId);
-      form.setValue('allocations', existingExpense.allocations.map(allocation => ({
-        participantId: allocation.participantId,
-        value: allocation.amount,
-      })));
-      formInitialized.current = true;
-    } else if (settlement && settlement.participants.length > 0 && !isEditMode) {
-      // Initialize form for new expense
-      const claimedId = settlement.claimedParticipantId;
-      if (claimedId && settlement.participants.some(p => p.id === claimedId)) {
-        form.setValue('payingParticipantId', claimedId);
-      } else if (!form.getValues('payingParticipantId')) {
-        form.setValue('payingParticipantId', settlement.participants[0].id);
-      }
-      formInitialized.current = true;
-    }
-  }, [settlement, existingExpense, isEditMode, form, location.search]);
-
-  // Separate effect for initializing allocations in new expense mode
-  useEffect(() => {
-    if (!isEditMode && settlement && settlement.participants.length > 0 && watchedAllocations.length === 0) {
-      const initialAllocations = settlement.participants.map(participant => ({
-        participantId: participant.id,
-        value: 0,
-      }));
-      form.setValue('allocations', initialAllocations);
-    }
-  }, [settlement, isEditMode, watchedAllocations.length, form]);
+  const allocations = form.watch('allocations');
+  const totalAmount = getTotalAmount(allocations);
+  const allocationErrors = form.formState.errors.allocations;
+  const totalAmountError = allocationErrors?.root?.message ?? allocationErrors?.message;
 
   const handleSplitEquallyClick = () => {
-    if (!settlement || totalAmount === 0) return;
-    
-    const equalAmount = totalAmount / settlement.participants.length;
-    const updatedAllocations = settlement.participants.map(participant => ({
-      participantId: participant.id,
-      value: Math.round(equalAmount * 100) / 100,
-    }));
-    
-    form.setValue('allocations', updatedAllocations);
-  };
-
-  const handleAllocationChange = (participantId: string, value: string) => {
-    const numValue = parseFloat(value) || 0;
-    const currentAllocations = form.getValues('allocations');
-    const updatedAllocations = currentAllocations.map(allocation =>
-      allocation.participantId === participantId
-        ? { ...allocation, value: numValue }
-        : allocation
-    );
-    form.setValue('allocations', updatedAllocations);
+    form.setValue('allocations', splitEqually(allocations), { shouldValidate: form.formState.isSubmitted });
   };
 
   const onSubmit = (data: ExpenseFormData) => {
-    if (!settlementId) return;
-    
-    if (isEditMode && expenseId) {
+    if (expense) {
       const payload = {
-        expenseId,
+        expenseId: expense.id,
         settlementId,
         body: {
-          title: data.name.trim(),
+          title: data.name,
           paymentDate: data.paymentDate,
           payingParticipantId: data.payingParticipantId,
-          allocations: data.allocations.map(allocation => ({
-            participantId: allocation.participantId,
-            value: allocation.value,
-          })),
+          allocations: toRequestAllocations(data.allocations),
         },
       };
       
@@ -162,7 +100,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
         onError: (error) => {
           toast({
             title: "Update failed",
-            description: error instanceof Error ? error.message : "Failed to update expense.",
+            description: getErrorMessage(error, "Failed to update expense."),
             variant: "destructive",
           });
         },
@@ -170,14 +108,11 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
     } else {
       const payload = {
         body: {
-          name: data.name.trim(),
+          name: data.name,
           paymentDate: data.paymentDate,
           settlementId,
           payingParticipantId: data.payingParticipantId,
-          allocations: data.allocations.map(allocation => ({
-            participantId: allocation.participantId,
-            value: allocation.value,
-          })),
+          allocations: toRequestAllocations(data.allocations),
         },
       };
       
@@ -192,7 +127,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
         onError: (error) => {
           toast({
             title: "Creation failed",
-            description: error instanceof Error ? error.message : "Failed to create expense.",
+            description: getErrorMessage(error, "Failed to create expense."),
             variant: "destructive",
           });
         },
@@ -201,19 +136,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
-  const isLoading = isLoadingSettlement || (isEditMode && isLoadingExpense);
-
-  if (isLoading)
-    return <Loading />;
-
-  if (!settlement) {
-    return null;
-  }
-
-  const getParticipantName = (participantId: string): string => {
-    const participant = settlement.participants.find(p => p.id === participantId);
-    return participant?.nickname || 'Unknown';
-  };
+  const submitError = createMutation.error ?? updateMutation.error;
 
   return (
     <div className="min-h-screen bg-gradient-hero">
@@ -225,6 +148,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
           <Button 
             variant="ghost" 
             size="icon"
+            aria-label="Back to settlement"
             onClick={() => navigate(`/settlements/${settlementId}`)}
             className="shrink-0"
           >
@@ -287,7 +211,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
                 onValueChange={(value) => form.setValue('payingParticipantId', value)}
                 disabled={isSubmitting}
               >
-                <SelectTrigger className="h-12 rounded-xl">
+                <SelectTrigger id="payingParticipant" className="h-12 rounded-xl">
                   <SelectValue placeholder="Select who paid" />
                 </SelectTrigger>
                 <SelectContent>
@@ -317,7 +241,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-muted-foreground" />
                 <span className="text-lg font-semibold">
-                  ${totalAmount.toFixed(2)}
+                  {formatCurrency(totalAmount)}
                 </span>
               </div>
             </div>
@@ -337,38 +261,47 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
             </div>
 
             <div className="space-y-3">
-              {settlement.participants.map((participant, index) => {
-                const allocation = watchedAllocations.find(a => a.participantId === participant.id);
+              {allocations.map(({ participantId }, index) => {
+                const participant = settlement.participants.find(p => p.id === participantId);
+                const inputId = `allocation-${participantId}`;
+                const error = allocationErrors?.[index]?.value;
                 return (
-                  <div key={participant.id} className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <Label className="text-sm font-medium">
-                        <ParticipantName
-                          name={participant.nickname}
-                          isClaimed={participant.id === settlement.claimedParticipantId}
+                  <div key={participantId}>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <Label htmlFor={inputId} className="text-sm font-medium">
+                          <ParticipantName
+                            name={participant?.nickname ?? 'Unknown'}
+                            isClaimed={participantId === settlement.claimedParticipantId}
+                          />
+                        </Label>
+                      </div>
+                      <div className="w-32">
+                        <Input
+                          id={inputId}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          {...form.register(`allocations.${index}.value`, { deps: 'allocations' })}
+                          className="h-10 text-right"
+                          disabled={isSubmitting}
                         />
-                      </Label>
+                      </div>
                     </div>
-                    <div className="w-32">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={allocation?.value || ''}
-                        onChange={(e) => handleAllocationChange(participant.id, e.target.value)}
-                        className="h-10 text-right"
-                        disabled={isSubmitting}
-                      />
-                    </div>
+                    {error && (
+                      <div className="text-destructive text-sm mt-1 text-right">
+                        {error.message}
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
 
-            {form.formState.errors.allocations && (
+            {totalAmountError && (
               <div className="text-destructive text-sm mt-1">
-                {form.formState.errors.allocations.message}
+                {totalAmountError}
               </div>
             )}
           </CardContent>
@@ -376,7 +309,7 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
         
         <Button 
           type="submit"
-          disabled={isSubmitting || totalAmount === 0}
+          disabled={isSubmitting}
           className="w-full h-14"
         >
           {isSubmitting 
@@ -385,17 +318,12 @@ export function ExpenseForm({ expenseId: propExpenseId }: ExpenseFormProps) {
           }
         </Button>
         
-        {(createMutation.isError || updateMutation.isError) && (
+        {submitError && (
           <div className="text-destructive text-center mt-2 text-sm">
-            {createMutation.error instanceof Error 
-              ? createMutation.error.message 
-              : updateMutation.error instanceof Error 
-              ? updateMutation.error.message 
-              : 'An error occurred'
-            }
+            {getErrorMessage(submitError)}
           </div>
         )}
       </form>
     </div>
   );
-} 
+}

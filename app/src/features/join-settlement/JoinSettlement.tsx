@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Users, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,9 +10,12 @@ import { useToast } from '~/hooks/use-toast';
 import { useJoinSettlementMutation } from './join-settlement-api';
 import { joinSettlementFormSchema, type JoinSettlementFormData } from './join-settlement-models';
 import { useState } from 'react';
+import { Helmet } from 'react-helmet';
+import { getErrorMessage } from '~/lib/api-error';
 
 export function JoinSettlement() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const joinMutation = useJoinSettlementMutation();
   const [formError, setFormError] = useState<string | null>(null);
@@ -20,38 +23,40 @@ export function JoinSettlement() {
   const form = useForm<JoinSettlementFormData>({
     resolver: zodResolver(joinSettlementFormSchema),
     defaultValues: {
-      inviteCode: '',
+      inviteCode: searchParams.get('inviteCode') ?? '',
     },
   });
 
-  const handleJoin = async (data: JoinSettlementFormData) => {
+  const handleJoin = (data: JoinSettlementFormData) => {
     setFormError(null);
-    const result = await joinMutation.mutateAsync({
-      body: {
-        inviteCode: data.inviteCode,
-      },
-    });
-    result.match(
-      (settlementId) => {
-        toast({
-          title: 'Success',
-          description: 'Joined settlement successfully!',
-        });
-        navigate(`/settlements/${settlementId}`);
-      },
-      (errorMessage) => {
-        setFormError(errorMessage);
+    joinMutation.mutate(
+      { body: { inviteCode: data.inviteCode } },
+      {
+        onSuccess: (settlementId) => {
+          toast({
+            title: 'Success',
+            description: 'Joined settlement successfully!',
+          });
+          navigate(`/settlements/${settlementId}`);
+        },
+        onError: (error) => {
+          setFormError(getErrorMessage(error, 'Failed to join settlement'));
+        },
       }
     );
   };
 
   return (
     <div className="min-h-screen bg-gradient-hero">
+      <Helmet>
+        <title>Join Settlement</title>
+      </Helmet>
       <div className="bg-white border-b border-border p-4">
         <div className="flex items-center gap-3">
           <Button 
             variant="ghost" 
             size="icon"
+            aria-label="Back to dashboard"
             onClick={() => navigate('/dashboard')}
             className="shrink-0"
           >

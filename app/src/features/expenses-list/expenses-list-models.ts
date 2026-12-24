@@ -11,5 +11,5 @@ export interface GetExpensesForSettlementResponseExpense {
 }
 
 export interface ExpenseListItem extends GetExpensesForSettlementResponseExpense {
-  payingParticipantName?: string;
+  payingParticipantName: string;
 } 

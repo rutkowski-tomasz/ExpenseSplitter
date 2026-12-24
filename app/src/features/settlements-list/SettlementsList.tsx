@@ -1,19 +1,17 @@
-import { Plus, Search, Loader2, RefreshCw } from 'lucide-react';
+import { Plus, Search, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '~/components/ui/button';
 import { SettlementCard } from './SettlementCard';
 import { CardLoading } from '../loading/CardLoading';
-import { CardError } from '../error/CardError';
 import { Card, CardContent } from '~/components/ui/card';
-import { getAllSettlementsQuery } from './settlements-list-api';
+import { useGetAllSettlementsQuery } from './settlements-list-api';
+import { getErrorMessage } from '~/lib/api-error';
+import { pluralize } from '~/lib/format';
 import { formatLastActivity } from '~/lib/utils';
 
-interface SettlementsListProps {
-}
-
-export function SettlementsList({ }: SettlementsListProps) {
+export function SettlementsList() {
   const navigate = useNavigate();
-  const { data: settlementsData, isLoading, error, refetch } = getAllSettlementsQuery(1, 50);
+  const { data: settlementsData, isLoading, error, refetch } = useGetAllSettlementsQuery(1, 50);
 
   const settlements = settlementsData?.settlements || [];
 
@@ -43,7 +41,7 @@ export function SettlementsList({ }: SettlementsListProps) {
             </div>
             <h3 className="font-semibold mb-2">Failed to load settlements</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              {error instanceof Error ? error.message : "Something went wrong"}
+              {getErrorMessage(error)}
             </p>
             <Button onClick={() => refetch()} variant="outline" className="gap-2">
               <RefreshCw className="w-4 h-4" />
@@ -87,7 +85,7 @@ export function SettlementsList({ }: SettlementsListProps) {
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Your Settlements</h2>
         <span className="text-sm text-muted-foreground">
-          {settlements.length} settlements
+          {settlements.length} {pluralize(settlements.length, 'settlement')}
         </span>
       </div>
       
@@ -102,7 +100,6 @@ export function SettlementsList({ }: SettlementsListProps) {
             lastActivity: formatLastActivity(settlement.lastActivity),
             userBalance: settlement.userBalance,
           }}
-          onClick={() => navigate(`/settlements/${settlement.id}`)}
         />
       ))}
     </div>

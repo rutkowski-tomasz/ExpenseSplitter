@@ -25,7 +25,6 @@ export function useGetSettlementQuery(settlementId: string) {
     queryFn: async () => {
       return await getSettlement(settlementId);
     },
-    retry: 1,
     staleTime: 5 * 60 * 1000,
     enabled: !!settlementId,
   });
@@ -37,8 +36,9 @@ export function useClaimParticipantMutation() {
     mutationFn: ({ settlementId, participantId }: { settlementId: string; participantId: string }) =>
       claimParticipant(settlementId, participantId),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['settlement', variables.settlementId, 'details'] });
-      queryClient.invalidateQueries({ queryKey: ['settlement', variables.settlementId, 'claim-details'] });
+      queryClient.removeQueries({ queryKey: ['settlement', variables.settlementId, 'details'] });
+      queryClient.invalidateQueries({ queryKey: ['settlement', variables.settlementId] });
+      queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });
 } 

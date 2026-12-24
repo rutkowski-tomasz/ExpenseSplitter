@@ -1,7 +1,8 @@
-import { API_BASE_URL } from '~/config';
 import { useAuthStore } from '~/stores/authStore';
+import { ApiError } from './api-error';
+import { request } from './http';
 
-export async function apiCall(path: string, options: RequestInit = {}) {
+export async function apiCall(path: string, options: RequestInit = {}): Promise<Response> {
   const token = useAuthStore.getState().token;
   const headers = {
     ...options.headers,
@@ -9,13 +10,13 @@ export async function apiCall(path: string, options: RequestInit = {}) {
     'Content-Type': 'application/json',
   };
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
-  
-  if (response.status === 401) {
-    useAuthStore.getState().logout();
-    window.location.href = '/login';
-    throw new Error('Authentication failed');
+  try {
+    return await request(path, { ...options, headers });
+  } catch (error) {
+    const isCurrentSession = useAuthStore.getState().token === token;
+    if (error instanceof ApiError && error.status === 401 && isCurrentSession) {
+      useAuthStore.getState().logout();
+    }
+    throw error;
   }
-  
-  return response;
 }

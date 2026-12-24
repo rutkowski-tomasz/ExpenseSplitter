@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '~/components/ui/button';
@@ -9,25 +9,27 @@ import { Label } from '~/components/ui/label';
 import { useAuthStore } from '~/stores/authStore';
 import { LogIn } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
-import { Result } from 'neverthrow';
 import { registerFormSchema, type RegisterFormData } from './register-models';
 import { Helmet } from 'react-helmet';
+import { readReturnTo, withReturnTo } from '~/lib/return-to';
 
 export function Register() {
   const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const loginPath = withReturnTo('/login', readReturnTo(searchParams));
 
   const registerMutation = useMutation({
     mutationFn: ({ email, nickname, password }: RegisterFormData) =>
       useAuthStore.getState().register(email, nickname, password),
-    onSuccess: (result: Result<boolean, any>) => {
+    onSuccess: (result) => {
       result.match(
         () => {
           setFormError(null);
-          navigate('/login');
+          navigate(loginPath);
         },
         (error) => {
-          setFormError(error.detail || error.title || 'Registration failed');
+          setFormError(error.message);
         }
       );
     },
@@ -110,7 +112,10 @@ export function Register() {
               disabled={registerMutation.isPending}
             >
               {registerMutation.isPending ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="sr-only">Signing up...</span>
+                </>
               ) : (
                 <>
                   <LogIn className="mr-2" size={18} />
@@ -121,7 +126,7 @@ export function Register() {
           </form>
           <div className="mt-6 text-center">
             <Link
-              to="/login"
+              to={loginPath}
               className="text-sm text-muted-foreground hover:text-primary transition-colors"
             >
               Already have an account? Sign in
