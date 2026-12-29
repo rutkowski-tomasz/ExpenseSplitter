@@ -1,4 +1,5 @@
 ﻿using ExpenseSplitter.Api.Application.Abstractions.Behaviors;
+using ExpenseSplitter.Api.Application.Abstractions.Cqrs;
 using ExpenseSplitter.Api.Domain.Abstractions;
 using ExpenseSplitter.Api.Domain.Settlements;
 using MediatR;
@@ -12,7 +13,7 @@ public class LoggingBehaviorTests
     private readonly LoggingBehavior<TestCommand, Result<int>> loggingBehavior;
     private readonly TestCommand request;
 
-    public record TestCommand : IRequest;
+    public record TestCommand : ICommand<int>;
 
     public LoggingBehaviorTests()
     {
