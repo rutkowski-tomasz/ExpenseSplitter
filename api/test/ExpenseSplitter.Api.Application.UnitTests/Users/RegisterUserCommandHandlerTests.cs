@@ -64,4 +64,32 @@ public class RegisterUserCommandHandlerTests
         result.IsFailure.Should().BeTrue();
         result.AppError.Should().Be(UserErrors.EmptyNickname);
     }
+
+    [Theory]
+    [InlineData("user@example.com", 51, nameof(RegisterUserCommand.Nickname))]
+    [InlineData(null, 50, nameof(RegisterUserCommand.Email))]
+    public async Task Validate_ShouldFail_WhenUserCannotBeStored(string? email, int nicknameLength, string invalidProperty)
+    {
+        var command = new RegisterUserCommand(email!, new string('a', nicknameLength), fixture.Create<string>());
+
+        var validator = new RegisterUserCommandValidator();
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().ContainSingle(x => x.PropertyName == invalidProperty);
+    }
+
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(201, false)]
+    public async Task Validate_ShouldLimitEmailLength(int emailLength, bool isValid)
+    {
+        const string domain = "@example.com";
+        var email = new string('a', emailLength - domain.Length) + domain;
+        var command = new RegisterUserCommand(email, "nickname", fixture.Create<string>());
+
+        var validator = new RegisterUserCommandValidator();
+        var result = await validator.ValidateAsync(command);
+
+        result.IsValid.Should().Be(isValid);
+    }
 }
