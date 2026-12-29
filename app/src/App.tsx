@@ -18,6 +18,7 @@ import { SettlementEditPage } from "~/pages/SettlementEditPage";
 import { ExpenseCreatePage } from "~/pages/ExpenseCreatePage";
 import { ExpenseEditPage } from "~/pages/ExpenseEditPage";
 import { ClaimParticipantPage } from "~/pages/ClaimParticipantPage";
+import { FullPageLoading } from "~/features/loading/FullPageLoading";
 import { clearCacheOnSessionChange, createQueryClient } from "~/lib/query-client";
 
 const queryClient = createQueryClient();
@@ -25,19 +26,8 @@ const queryClient = createQueryClient();
 function ProtectedRoute() {
   const { isAuthenticated, isInitialized } = useAuthStore();
 
-  // Show loading while auth is being initialized
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mx-auto">
-            <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          </div>
-          <div className="text-lg font-medium text-foreground">Loading...</div>
-        </div>
-      </div>
-    );
-  }
+  if (!isInitialized)
+    return <FullPageLoading />;
 
   if (!isAuthenticated)
     return <Navigate to="/login" replace />;
