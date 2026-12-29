@@ -2,7 +2,7 @@ import { Toaster } from "~/components/ui/toaster";
 import { Toaster as Sonner } from "~/components/ui/sonner";
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import Index from "~/pages/Index";
 import { LoginPage } from "~/pages/LoginPage";
@@ -20,17 +20,19 @@ import { ExpenseEditPage } from "~/pages/ExpenseEditPage";
 import { ClaimParticipantPage } from "~/pages/ClaimParticipantPage";
 import { FullPageLoading } from "~/features/loading/FullPageLoading";
 import { clearCacheOnSessionChange, createQueryClient } from "~/lib/query-client";
+import { withReturnTo } from "~/lib/return-to";
 
 const queryClient = createQueryClient();
 
 function ProtectedRoute() {
   const { isAuthenticated, isInitialized } = useAuthStore();
+  const { pathname, search, hash } = useLocation();
 
   if (!isInitialized)
     return <FullPageLoading />;
 
   if (!isAuthenticated)
-    return <Navigate to="/login" replace />;
+    return <Navigate to={withReturnTo('/login', `${pathname}${search}${hash}`)} replace />;
 
   return <Outlet />;
 }

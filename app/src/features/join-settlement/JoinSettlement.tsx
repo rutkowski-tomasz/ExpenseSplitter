@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Users, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,6 +14,7 @@ import { getErrorMessage } from '~/lib/api-error';
 
 export function JoinSettlement() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const joinMutation = useJoinSettlementMutation();
   const [formError, setFormError] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export function JoinSettlement() {
   const form = useForm<JoinSettlementFormData>({
     resolver: zodResolver(joinSettlementFormSchema),
     defaultValues: {
-      inviteCode: '',
+      inviteCode: searchParams.get('inviteCode') ?? '',
     },
   });
 
