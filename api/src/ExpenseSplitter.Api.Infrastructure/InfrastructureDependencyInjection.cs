@@ -24,7 +24,6 @@ using ExpenseSplitter.Api.Application.Abstractions.Clock;
 using ExpenseSplitter.Api.Application.Abstractions.Etag;
 using ExpenseSplitter.Api.Infrastructure.Clock;
 using ExpenseSplitter.Api.Infrastructure.Etag;
-using ExpenseSplitter.Api.Infrastructure.Serializer;
 using Microsoft.Extensions.Caching.Hybrid;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -42,8 +41,6 @@ public static class InfrastructureDependencyInjection
         AddAuthentication(services, configuration);
 
         AddCaching(services);
-        
-        AddSerializer(services);
 
         AddVersioning(services);
 
@@ -153,11 +150,6 @@ public static class InfrastructureDependencyInjection
         //     redisOptions.Configuration = connection;
         // });
 #pragma warning restore S125
-    }
-
-    private static void AddSerializer(IServiceCollection services)
-    {
-        services.AddTransient<ISerializer, MessagePackSerializer>();
     }
 
     private static void AddVersioning(IServiceCollection services)
