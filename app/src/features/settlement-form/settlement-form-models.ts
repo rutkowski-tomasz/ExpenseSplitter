@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
+const participantSchema = z.object({
+  id: z.string().nullable(),
+  nickname: z.string().trim(),
+});
+
 export const settlementFormSchema = z.object({
-  name: z.string().min(1, 'Please enter a settlement name').trim(),
-  participants: z.array(z.string())
-    .min(1, 'Please add at least one participant')
-    .refine(
-      (participants) => participants.filter(p => p.trim()).length > 0,
-      'Please add at least one participant'
-    ),
+  name: z.string().trim().min(1, 'Please enter a settlement name'),
+  participants: z.array(participantSchema).superRefine((participants, context) => {
+    participants.forEach(({ id, nickname }, index) => {
+      if (!nickname && (id || index === 0)) {
+        context.addIssue({ code: 'custom', path: [index, 'nickname'], message: 'Please enter a name' });
+      }
+    });
+  }),
 });
 
 export type SettlementFormData = z.infer<typeof settlementFormSchema>;
@@ -33,4 +39,4 @@ export type UpdateSettlementRequest = {
 };
 
 export type CreateSettlementResponse = string;
-export type UpdateSettlementResponse = void; 
+export type UpdateSettlementResponse = void;

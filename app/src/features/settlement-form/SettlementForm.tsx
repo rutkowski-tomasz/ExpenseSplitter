@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, X } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
@@ -11,90 +10,69 @@ import { Badge } from '~/components/ui/badge';
 import { useCreateSettlementMutation, useUpdateSettlementMutation } from './settlement-form-api';
 import { useGetSettlementQuery } from '~/features/settlement-details/settlement-details-api';
 import { settlementFormSchema, type SettlementFormData } from './settlement-form-models';
-import { GetSettlementResponseParticipant } from '~/features/settlement-details/settlement-details-models';
+import { getExistingSettlementValues, getNewSettlementValues, toCreateSettlementRequest, toUpdateSettlementBody } from './settlement-form-values';
+import { type GetSettlementResponse } from '~/features/settlement-details/settlement-details-models';
 import { useAuthStore } from '~/stores/authStore';
+import { getErrorMessage } from '~/lib/api-error';
+import { formQueryOptions } from '~/lib/form-query';
 import { Helmet } from 'react-helmet';
 import { Loading } from '../loading/Loading';
+import { Error } from '../error/Error';
 
 export function SettlementForm() {
-  const { settlementId } = useParams<{ settlementId: string }>();
-  const navigate = useNavigate();
+  const { settlementId = '' } = useParams<{ settlementId: string }>();
   const isEditMode = !!settlementId;
-  const [originalParticipants, setOriginalParticipants] = useState<GetSettlementResponseParticipant[]>([]);
+
+  const { data: settlement, isFetchedAfterMount, isSuccess } = useGetSettlementQuery(settlementId, {
+    ...formQueryOptions,
+    enabled: isEditMode,
+  });
+
+  if (isEditMode && !isFetchedAfterMount)
+    return <Loading />;
+
+  if (isEditMode && !isSuccess)
+    return <Error />;
+
+  return <SettlementFormFields key={settlementId} settlement={settlement} />;
+}
+
+interface SettlementFormFieldsProps {
+  settlement?: GetSettlementResponse;
+}
+
+function SettlementFormFields({ settlement }: SettlementFormFieldsProps) {
+  const navigate = useNavigate();
   const { username } = useAuthStore();
-  
+  const isEditMode = !!settlement;
+
   const createMutation = useCreateSettlementMutation();
   const updateMutation = useUpdateSettlementMutation();
-  
-  const { data: settlement, isLoading: isLoadingSettlement } = useGetSettlementQuery(
-    settlementId || '',
-    { enabled: isEditMode }
-  );
 
   const form = useForm<SettlementFormData>({
     resolver: zodResolver(settlementFormSchema),
-    defaultValues: {
-      name: '',
-      participants: [username || ''],
-    },
+    defaultValues: settlement ? getExistingSettlementValues(settlement) : getNewSettlementValues(username),
   });
 
-  const participants = form.watch('participants');
-
-  useEffect(() => {
-    if (isEditMode && settlement) {
-      setOriginalParticipants(settlement.participants);
-      form.reset({
-        name: settlement.name,
-        participants: settlement.participants.map(p => p.nickname),
-      });
-    } else if (!isEditMode && username && participants[0] !== username) {
-      // Initialize first participant with username for new settlements
-      form.setValue('participants.0', username);
-    }
-  }, [settlement, isEditMode, form, username, participants]);
-
-  const addParticipant = () => {
-    form.setValue('participants', [...participants, '']);
-  };
-
-  const removeParticipant = (index: number) => {
-    if (participants.length > 1) {
-      const newParticipants = participants.filter((_, i) => i !== index);
-      form.setValue('participants', newParticipants);
-    }
-  };
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'participants',
+    keyName: 'key',
+  });
 
   const onSubmit = (data: SettlementFormData) => {
-    const validParticipants = data.participants.filter(p => p.trim());
-    
-    if (isEditMode && settlementId) {
-      const participantsWithIds = validParticipants.map((nickname) => {
-        const existingParticipant = originalParticipants.find(p => p.nickname === nickname);
-        return {
-          id: existingParticipant ? existingParticipant.id : null,
-          nickname: nickname.trim(),
-        };
-      });
-
+    if (settlement) {
       const payload = {
-        settlementId,
-        body: {
-          name: data.name.trim(),
-          participants: participantsWithIds,
-        },
+        settlementId: settlement.id,
+        body: toUpdateSettlementBody(data),
       };
       updateMutation.mutate(payload, {
         onSuccess: () => {
-          navigate(`/settlements/${settlementId}`);
+          navigate(`/settlements/${settlement.id}`);
         },
       });
     } else {
-      const payload = {
-        name: data.name.trim(),
-        participantNames: validParticipants,
-      };
-      createMutation.mutate(payload, {
+      createMutation.mutate(toCreateSettlementRequest(data), {
         onSuccess: (id) => {
           navigate(`/settlements/${id}`);
         },
@@ -103,10 +81,7 @@ export function SettlementForm() {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
-  const isLoading = isEditMode && isLoadingSettlement;
-
-  if (isLoading)
-    return <Loading />;
+  const submitError = createMutation.error ?? updateMutation.error;
 
   return (
     <div className="min-h-screen bg-gradient-hero">
@@ -118,7 +93,8 @@ export function SettlementForm() {
           <Button 
             variant="ghost" 
             size="icon"
-            onClick={() => navigate(isEditMode ? `/settlements/${settlementId}` : '/dashboard')}
+            aria-label={isEditMode ? 'Back to settlement' : 'Back to dashboard'}
+            onClick={() => navigate(settlement ? `/settlements/${settlement.id}` : '/dashboard')}
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -164,60 +140,60 @@ export function SettlementForm() {
             <CardTitle>Participants</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {participants.map((participant, index) => {
-              // Find the original participant data for this participant
-              const originalParticipant = originalParticipants.find(p => p.nickname === participant);
+            {fields.map((field, index) => {
+              const originalParticipant = settlement?.participants.find(p => p.id === field.id);
               
-              // Determine if this participant is "you"
-              const isCurrentUser = isEditMode 
-                ? originalParticipant?.id === settlement?.claimedParticipantId
+              const isCurrentUser = settlement
+                ? !!originalParticipant && originalParticipant.id === settlement.claimedParticipantId
                 : index === 0;
               
-              // Determine if remove button should be shown
-              const canRemove = participants.length > 1 && 
-                !isCurrentUser && 
-                (!originalParticipant || !originalParticipant.hasAnyExpenses);
+              const canRemove = fields.length > 1 && !isCurrentUser && !originalParticipant?.hasAnyExpenses;
+              const error = form.formState.errors.participants?.[index]?.nickname;
 
               return (
-                <div key={index} className="flex gap-2 items-center">
-                  <div className="flex-1 relative">
-                    <Input
-                      type="text"
-                      placeholder={`Participant ${index + 1} name`}
-                      {...form.register(`participants.${index}`)}
-                      className="h-12 rounded-xl"
-                      disabled={isSubmitting}
-                    />
-                    {isCurrentUser && (
-                      <Badge variant="secondary" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs">
-                        You
-                      </Badge>
+                <div key={field.key}>
+                  <div className="flex gap-2 items-center">
+                    <div className="flex-1 relative">
+                      <Input
+                        type="text"
+                        placeholder={`Participant ${index + 1} name`}
+                        aria-label={`Participant ${index + 1} name`}
+                        {...form.register(`participants.${index}.nickname`)}
+                        className="h-12 rounded-xl"
+                        disabled={isSubmitting}
+                      />
+                      {isCurrentUser && (
+                        <Badge variant="secondary" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs">
+                          You
+                        </Badge>
+                      )}
+                    </div>
+                    {canRemove && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove participant ${index + 1}`}
+                        onClick={() => remove(index)}
+                        className="h-12 w-12 shrink-0"
+                        disabled={isSubmitting}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
                     )}
                   </div>
-                  {canRemove && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeParticipant(index)}
-                      className="h-12 w-12 shrink-0"
-                      disabled={isSubmitting}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
+                  {error && (
+                    <div className="text-destructive text-sm mt-1">
+                      {error.message}
+                    </div>
                   )}
                 </div>
               );
             })}
-            {form.formState.errors.participants && (
-              <div className="text-destructive text-sm mt-1">
-                {form.formState.errors.participants.message}
-              </div>
-            )}
             <Button
               type="button"
               variant="secondary"
-              onClick={addParticipant}
+              onClick={() => append({ id: null, nickname: '' })}
               className="w-full h-12"
               disabled={isSubmitting}
             >
@@ -238,17 +214,12 @@ export function SettlementForm() {
           }
         </Button>
         
-        {(createMutation.isError || updateMutation.isError) && (
+        {submitError && (
           <div className="text-destructive text-center mt-2 text-sm">
-            {createMutation.error instanceof Error 
-              ? createMutation.error.message 
-              : updateMutation.error instanceof Error 
-              ? updateMutation.error.message 
-              : 'An error occurred'
-            }
+            {getErrorMessage(submitError)}
           </div>
         )}
       </form>
     </div>
   );
-} 
+}
