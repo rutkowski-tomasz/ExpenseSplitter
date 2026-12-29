@@ -42,6 +42,7 @@ export function ExpenseDetails() {
           <Button 
             variant="ghost" 
             size="icon"
+            aria-label="Back to settlement"
             onClick={() => navigate(`/settlements/${settlementId}`)}
             className="shrink-0"
           >

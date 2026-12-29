@@ -1,6 +1,6 @@
 import { Receipt, Calendar, User } from 'lucide-react';
 import { Card, CardContent } from '~/components/ui/card';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useGetExpensesForSettlementQuery } from './expenses-list-api';
 import { ExpenseListItem } from './expenses-list-models';
 import { ParticipantName } from '../participant-name/ParticipantName';
@@ -15,7 +15,6 @@ interface ExpensesListProps {
 }
 
 export function ExpensesList({ settlementId, participants, claimedParticipantId }: ExpensesListProps) {
-  const navigate = useNavigate();
   const { data, isLoading, error } = useGetExpensesForSettlementQuery(settlementId);
 
   if (isLoading)
@@ -53,15 +52,21 @@ export function ExpensesList({ settlementId, participants, claimedParticipantId 
       {expensesWithParticipantNames.map((expense) => (
         <Card 
           key={expense.id} 
-          className="shadow-card border-0 cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => navigate(`/settlements/${settlementId}/expenses/${expense.id}`)}
+          className="relative shadow-card border-0 hover:shadow-lg transition-shadow"
         >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <Receipt className="w-4 h-4 text-muted-foreground" />
-                  <h3 className="font-semibold text-foreground">{expense.title}</h3>
+                  <h3 className="font-semibold text-foreground">
+                    <Link
+                      to={`/settlements/${settlementId}/expenses/${expense.id}`}
+                      className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+                    >
+                      {expense.title}
+                    </Link>
+                  </h3>
                 </div>
                 
                 <div className="space-y-1">

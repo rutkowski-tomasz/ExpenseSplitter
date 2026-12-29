@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, DollarSign } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { useGetSettlementQuery, useClaimParticipantMutation } from './claim-participant-api';
@@ -54,6 +54,7 @@ export function ClaimParticipant() {
           <Button 
             variant="ghost" 
             size="icon"
+            aria-label="Back to dashboard"
             onClick={() => navigate('/dashboard')}
             className="shrink-0"
           >

@@ -112,7 +112,10 @@ export function Register() {
               disabled={registerMutation.isPending}
             >
               {registerMutation.isPending ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="sr-only">Signing up...</span>
+                </>
               ) : (
                 <>
                   <LogIn className="mr-2" size={18} />

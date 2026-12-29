@@ -29,7 +29,7 @@ export function DashboardPage() {
           </div>
           
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => logout()}>
+            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => logout()}>
               <LogOutIcon className="w-5 h-5" />
             </Button>
           </div>

@@ -100,7 +100,6 @@ export function SettlementsList() {
             lastActivity: formatLastActivity(settlement.lastActivity),
             userBalance: settlement.userBalance,
           }}
-          onClick={() => navigate(`/settlements/${settlement.id}`)}
         />
       ))}
     </div>

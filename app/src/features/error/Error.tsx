@@ -14,6 +14,7 @@ export function Error() {
                 <Button 
                 variant="ghost" 
                 size="icon"
+                aria-label="Back to dashboard"
                 onClick={() => navigate('/dashboard')}
                 className="shrink-0"
                 >

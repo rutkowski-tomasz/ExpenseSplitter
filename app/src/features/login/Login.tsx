@@ -92,6 +92,7 @@ export function Login() {
                     variant="ghost"
                     size="icon"
                     className="absolute right-1 top-1 h-10 w-10"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
                     disabled={loginMutation.isPending}
                   >
@@ -108,7 +109,10 @@ export function Login() {
               disabled={loginMutation.isPending}
             >
               {loginMutation.isPending ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="sr-only">Signing in...</span>
+                </>
               ) : (
                 <>
                   <LogIn className="mr-2" size={18} />

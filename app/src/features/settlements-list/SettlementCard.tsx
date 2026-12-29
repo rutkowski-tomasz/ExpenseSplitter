@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from '~/components/ui/card';
 import { Badge } from '~/components/ui/badge';
 import { Users, Calendar, DollarSign, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { formatCurrency, pluralize } from '~/lib/format';
 
 interface Settlement {
@@ -14,23 +15,24 @@ interface Settlement {
 
 interface SettlementCardProps {
   settlement: Settlement;
-  onClick: () => void;
 }
 
-export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
+export function SettlementCard({ settlement }: SettlementCardProps) {
   const isOwed = settlement.userBalance > 0;
   const isOwing = settlement.userBalance < 0;
   const hasBalance = settlement.userBalance !== 0;
 
   return (
-    <Card 
-      className="shadow-card hover:shadow-card-hover transition-all duration-300 border-0 cursor-pointer group"
-      onClick={onClick}
-    >
+    <Card className="relative shadow-card hover:shadow-card-hover transition-all duration-300 border-0 group">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-lg text-card-foreground group-hover:text-primary transition-colors">
-            {settlement.name}
+            <Link
+              to={`/settlements/${settlement.id}`}
+              className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+            >
+              {settlement.name}
+            </Link>
           </h3>
           <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all duration-300" />
         </div>
