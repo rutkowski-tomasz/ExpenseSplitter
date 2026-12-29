@@ -62,6 +62,7 @@ export const useDeleteExpenseMutation = () => {
       queryClient.removeQueries({ queryKey: ['expense', variables.expenseId, 'details'] });
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['settlement'] });
+      queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });
 }; 

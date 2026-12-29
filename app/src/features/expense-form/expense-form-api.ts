@@ -29,7 +29,8 @@ export function useCreateExpenseMutation() {
     mutationFn: createExpense,
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['expenses', variables.body.settlementId] });
-      queryClient.invalidateQueries({ queryKey: ['settlement', variables.body.settlementId, 'details'] });
+      queryClient.invalidateQueries({ queryKey: ['settlement', variables.body.settlementId] });
+      queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });
 }
@@ -40,8 +41,9 @@ export function useUpdateExpenseMutation() {
     mutationFn: updateExpense,
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['expense', variables.expenseId, 'details'] });
-      queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      queryClient.invalidateQueries({ queryKey: ['settlement', variables.settlementId, 'details'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses', variables.settlementId] });
+      queryClient.invalidateQueries({ queryKey: ['settlement', variables.settlementId] });
+      queryClient.invalidateQueries({ queryKey: ['settlements'] });
     },
   });
 } 
