@@ -27,7 +27,7 @@ export function Register() {
           navigate('/login');
         },
         (error) => {
-          setFormError(error.detail || error.title || 'Registration failed');
+          setFormError(error.message);
         }
       );
     },

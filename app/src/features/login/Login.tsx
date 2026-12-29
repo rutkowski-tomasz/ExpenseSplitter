@@ -30,7 +30,7 @@ export function Login() {
           navigate('/dashboard');
         },
         (error) => {
-          setFormError(error.detail || error.title || 'Invalid credentials');
+          setFormError(error.message);
         }
       );
     },
