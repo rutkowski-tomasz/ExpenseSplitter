@@ -5,7 +5,7 @@ namespace ExpenseSplitter.Api.Application.Exceptions;
 public sealed class ConcurrencyException : Exception
 {
     public static readonly AppError ConcurrencyAppError = new(
-        ErrorType.ServerInternalError,
+        ErrorType.Conflict,
         "Concurrency occurred at database level, please retry."
     );
 

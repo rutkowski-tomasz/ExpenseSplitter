@@ -57,4 +57,30 @@ public class RequestPipelineTests(IntegrationTestWebAppFactory appFactory) : Bas
         problem.GetProperty("type").GetString().Should().Be("ValidationFailure");
         problem.GetProperty("errors").GetArrayLength().Should().Be(1);
     }
+
+    [Fact]
+    public async Task ClaimParticipant_ShouldReturnConflict_WhenSettlementIsUpdatedAtTheSameTime()
+    {
+        using var client = await AppFactory.CreateClientForNewUserAsync();
+        using var createResponse = await client.PostAsJsonAsync(
+            "api/v1/settlements",
+            new { name = "Trip", participantNames = ParticipantNames }
+        );
+        var settlementId = await createResponse.Content.ReadFromJsonAsync<Guid>();
+        var settlement = await client.GetFromJsonAsync<JsonElement>($"api/v1/settlements/{settlementId}");
+        var participantId = settlement.GetProperty("participants")[0].GetProperty("id").GetGuid();
+
+        var statusCodes = await Task.WhenAll(Enumerable.Range(0, 20).Select(async _ =>
+        {
+            using var response = await client.PatchAsync(
+                new Uri($"api/v1/settlements/{settlementId}/participants/{participantId}/claim", UriKind.Relative),
+                null
+            );
+
+            return response.StatusCode;
+        }));
+
+        statusCodes.Should().Contain(HttpStatusCode.OK);
+        statusCodes.Should().OnlyContain(x => x == HttpStatusCode.OK || x == HttpStatusCode.Conflict);
+    }
 }

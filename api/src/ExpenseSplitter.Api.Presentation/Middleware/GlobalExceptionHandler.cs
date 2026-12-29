@@ -60,6 +60,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 Detail = "One or more validation errors has occurred",
                 Extensions = { ["errors"] = validationException.Errors }
             },
+            ConcurrencyException => new ProblemDetails
+            {
+                Instance = $"{httpContext.Request.Method} {httpContext.Request.Path}",
+                Status = StatusCodes.Status409Conflict,
+                Type = "Conflict",
+                Title = "Conflict",
+                Detail = ConcurrencyException.ConcurrencyAppError.Description
+            },
             _ => new ProblemDetails
             {
                 Instance = $"{httpContext.Request.Method} {httpContext.Request.Path}",

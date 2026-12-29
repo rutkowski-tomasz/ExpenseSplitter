@@ -67,6 +67,27 @@ public class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task TryHandleAsync_ShouldReturnTrueAndHandle409Conflict_WhenConcurrencyException()
+    {
+        // Arrange
+        var context = CreateHttpContextWithProblemDetailsService();
+        var exception = new ConcurrencyException("Internal details", new InvalidOperationException());
+
+        // Act
+        var result = await _handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+        // Assert
+        result.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        await _problemDetailsService.Received(1).WriteAsync(Arg.Is<ProblemDetailsContext>(pdc => 
+            pdc.HttpContext == context &&
+            pdc.ProblemDetails.Status == StatusCodes.Status409Conflict &&
+            pdc.ProblemDetails.Type == "Conflict" &&
+            pdc.ProblemDetails.Title == "Conflict" &&
+            pdc.ProblemDetails.Detail == ConcurrencyException.ConcurrencyAppError.Description));
+    }
+
+    [Fact]
     public async Task TryHandleAsync_ShouldReturnTrueAndHandle500InternalServerError_WhenGenericException()
     {
         // Arrange
