@@ -137,4 +137,9 @@ public sealed class Expense : AggregateRoot<ExpenseId>
     {
         PayingParticipantId = participantId;
     }
+
+    public bool InvolvesParticipant(ParticipantId participantId)
+    {
+        return PayingParticipantId == participantId || allocations.Any(x => x.ParticipantId == participantId);
+    }
 }

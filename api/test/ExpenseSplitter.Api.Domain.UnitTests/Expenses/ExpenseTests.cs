@@ -41,6 +41,25 @@ public class ExpenseTests
     }
 
     [Fact]
+    public void InvolvesParticipant_ShouldIncludePayingAndAllocatedParticipants()
+    {
+        var payingParticipantId = ParticipantId.New();
+        var allocatedParticipantId = ParticipantId.New();
+
+        var expense = Expense.Create(
+            fixture.Create<string>(),
+            DateOnly.FromDateTime(fixture.Create<DateTime>()),
+            fixture.Create<SettlementId>(),
+            payingParticipantId,
+            new Dictionary<ParticipantId, decimal> { [allocatedParticipantId] = 10M }
+        ).Value;
+
+        expense.InvolvesParticipant(payingParticipantId).Should().BeTrue();
+        expense.InvolvesParticipant(allocatedParticipantId).Should().BeTrue();
+        expense.InvolvesParticipant(ParticipantId.New()).Should().BeFalse();
+    }
+
+    [Fact]
     public void ExpenseIdNew_ShouldGenerateNonEmptyGuid()
     {
         ExpenseId.New().Value.Should().NotBeEmpty();

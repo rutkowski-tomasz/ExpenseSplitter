@@ -50,7 +50,7 @@ internal sealed class GetSettlementQueryHandler(
             settlement.Participants.Select(x => new GetSettlementQueryResultParticipant(
                 x.Id.Value,
                 x.Nickname,
-                expenses.Any(e => e.Allocations.Any(a => a.ParticipantId == x.Id))
+                expenses.Any(e => e.InvolvesParticipant(x.Id))
             ))
         );
 

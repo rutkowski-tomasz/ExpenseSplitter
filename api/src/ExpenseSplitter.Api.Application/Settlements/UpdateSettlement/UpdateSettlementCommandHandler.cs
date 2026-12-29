@@ -2,6 +2,7 @@
 using ExpenseSplitter.Api.Application.Abstractions.Cqrs;
 using ExpenseSplitter.Api.Application.Exceptions;
 using ExpenseSplitter.Api.Domain.Abstractions;
+using ExpenseSplitter.Api.Domain.Expenses;
 using ExpenseSplitter.Api.Domain.Participants;
 using ExpenseSplitter.Api.Domain.Settlements;
 using ExpenseSplitter.Api.Domain.SettlementUsers;
@@ -11,6 +12,7 @@ namespace ExpenseSplitter.Api.Application.Settlements.UpdateSettlement;
 public class UpdateSettlementCommandHandler(
     ISettlementUserRepository settlementUserRepository,
     ISettlementRepository repository,
+    IExpenseRepository expenseRepository,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork
 ) : ICommandHandler<UpdateSettlementCommand>
@@ -29,6 +31,12 @@ public class UpdateSettlementCommandHandler(
             return SettlementErrors.NotFound;
         }
 
+        var participantsToRemove = GetParticipantsToRemove(settlement, request);
+        if (await HasAnyExpenses(settlementId, participantsToRemove, cancellationToken))
+        {
+            return SettlementErrors.ParticipantHasExpenses;
+        }
+
         settlement.SetUpdatedOnUtc(dateTimeProvider.UtcNow);
         var setNameResult = settlement.SetName(request.Name);
         if (setNameResult.IsFailure)
@@ -36,7 +44,7 @@ public class UpdateSettlementCommandHandler(
             return setNameResult;
         }
 
-        var removeResult = RemoveNonExistingParticipants(settlement, request);
+        var removeResult = RemoveParticipants(settlement, participantsToRemove);
         if (removeResult.IsFailure)
         {
             return removeResult;
@@ -66,22 +74,41 @@ public class UpdateSettlementCommandHandler(
         return Result.Success();
     }
 
-    private static Result RemoveNonExistingParticipants(Settlement settlement, UpdateSettlementCommand updateCommand)
+    private static List<ParticipantId> GetParticipantsToRemove(Settlement settlement, UpdateSettlementCommand updateCommand)
     {
         var participantIds = updateCommand.Participants
             .Where(x => x.Id.HasValue)
             .Select(x => new ParticipantId(x.Id!.Value));
 
-        var participantsToRemove = settlement.Participants
-            .Where(x => !participantIds.Contains(x.Id))
+        return settlement.Participants
+            .Select(x => x.Id)
+            .Except(participantIds)
             .ToList();
+    }
 
-        foreach (var participantToRemove in participantsToRemove)
+    private async Task<bool> HasAnyExpenses(
+        SettlementId settlementId,
+        List<ParticipantId> participantIds,
+        CancellationToken cancellationToken
+    )
+    {
+        if (participantIds.Count == 0)
         {
-            var removeAllocationResult = settlement.RemoveParticipant(participantToRemove.Id);
-            if (removeAllocationResult.IsFailure)
+            return false;
+        }
+
+        var expenses = await expenseRepository.GetAllBySettlementId(settlementId, cancellationToken);
+        return expenses.Any(expense => participantIds.Any(expense.InvolvesParticipant));
+    }
+
+    private static Result RemoveParticipants(Settlement settlement, List<ParticipantId> participantIds)
+    {
+        foreach (var participantId in participantIds)
+        {
+            var removeParticipantResult = settlement.RemoveParticipant(participantId);
+            if (removeParticipantResult.IsFailure)
             {
-                return removeAllocationResult;
+                return removeParticipantResult;
             }
         }
 
