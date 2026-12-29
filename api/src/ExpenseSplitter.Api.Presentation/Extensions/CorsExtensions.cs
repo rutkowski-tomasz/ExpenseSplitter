@@ -8,6 +8,7 @@ public static class CorsExtensions
             .WithOrigins("http://localhost:8080", "https://localhost:8080")
             .AllowAnyMethod()
             .AllowAnyHeader()
+            .WithExposedHeaders("ETag")
             .AllowCredentials()));
     }
 } 

@@ -1,5 +1,6 @@
 using AutoFixture.Dsl;
 using ExpenseSplitter.Api.Application.Abstractions.Clock;
+using ExpenseSplitter.Api.Application.Abstractions.Etag;
 using ExpenseSplitter.Api.Application.Exceptions;
 using ExpenseSplitter.Api.Application.Settlements.UpdateSettlement;
 using ExpenseSplitter.Api.Domain.Abstractions;
@@ -19,6 +20,7 @@ public class UpdateSettlementCommandHandlerTests
     private readonly IExpenseRepository expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IDateTimeProvider dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IEtagService etagService = Substitute.For<IEtagService>();
     private readonly UpdateSettlementCommandHandler handler;
     private readonly Settlement settlement;
     private readonly DateTime someDateTime;
@@ -45,7 +47,8 @@ public class UpdateSettlementCommandHandlerTests
             settlementRepository,
             expenseRepository,
             dateTimeProvider,
-            unitOfWork
+            unitOfWork,
+            etagService
         );
     }
     
@@ -75,6 +78,21 @@ public class UpdateSettlementCommandHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.AppError.Type.Should().Be(SettlementErrors.NotFound.Type);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnFailure_WhenIfMatchHeaderDoesNotMatchLastModified()
+    {
+        settlement.LastModified = someDateTime;
+        etagService.HasIfMatchConflict(someDateTime).Returns(true);
+        var originalName = settlement.Name;
+
+        var result = await handler.Handle(ComposeCommand().Create(), default);
+
+        result.IsFailure.Should().BeTrue();
+        result.AppError.Should().Be(SettlementErrors.IfMatchHeaderConflict);
+        settlement.Name.Should().Be(originalName);
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
     
     [Fact]

@@ -79,6 +79,28 @@ Content-Type: application/json
 
 ###
 
+# @name updateSettlementWithIfMatchHeader
+PUT {{baseUrl}}/api/v1/settlements/{{createSettlement.response.body.$}}
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+If-Match: {{getSettlement.response.headers.ETag}}
+
+{
+    "name": "Updated settlement",
+    "participants": [
+        {
+            "id": "{{getSettlement.response.body.participants[0].id}}",
+            "nickname": "Updated Agata"
+        },
+        {
+            "id": "{{getSettlement.response.body.participants[1].id}}",
+            "nickname": "Updated Blazej"
+        }
+    ]
+}
+
+###
+
 # @name deleteSettlement
 DELETE {{baseUrl}}/api/v1/settlements/{{createSettlement.response.body.$}}
 Authorization: Bearer {{login.response.body.accessToken}}

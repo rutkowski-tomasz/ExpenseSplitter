@@ -24,7 +24,8 @@ public class UpdateSettlementEndpoint() : Endpoint<UpdateSettlementRequest, Upda
         StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
         StatusCodes.Status404NotFound,
-        StatusCodes.Status409Conflict
+        StatusCodes.Status409Conflict,
+        StatusCodes.Status412PreconditionFailed
     ]),
     request => new UpdateSettlementCommand(
         request.SettlementId,

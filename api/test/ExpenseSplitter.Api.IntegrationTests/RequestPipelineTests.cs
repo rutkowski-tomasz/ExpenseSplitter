@@ -187,6 +187,7 @@ public class RequestPipelineTests(IntegrationTestWebAppFactory appFactory) : Bas
     [InlineData("/api/v1/Settlements/cursor", "get", "400")]
     [InlineData("/api/v1/Settlements/{settlementId}", "put", "400")]
     [InlineData("/api/v1/Settlements/{settlementId}", "put", "409")]
+    [InlineData("/api/v1/Settlements/{settlementId}", "put", "412")]
     [InlineData("/api/v1/Settlements/{settlementId}", "delete", "409")]
     [InlineData("/api/v1/Settlements/{settlementId}/leave", "post", "409")]
     [InlineData("/api/v1/Settlements/{settlementId}/participants/{participantId}/claim", "patch", "409")]

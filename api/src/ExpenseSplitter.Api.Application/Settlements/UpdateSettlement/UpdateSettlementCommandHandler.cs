@@ -1,5 +1,6 @@
 ﻿using ExpenseSplitter.Api.Application.Abstractions.Clock;
 using ExpenseSplitter.Api.Application.Abstractions.Cqrs;
+using ExpenseSplitter.Api.Application.Abstractions.Etag;
 using ExpenseSplitter.Api.Application.Exceptions;
 using ExpenseSplitter.Api.Domain.Abstractions;
 using ExpenseSplitter.Api.Domain.Expenses;
@@ -14,7 +15,8 @@ public class UpdateSettlementCommandHandler(
     ISettlementRepository repository,
     IExpenseRepository expenseRepository,
     IDateTimeProvider dateTimeProvider,
-    IUnitOfWork unitOfWork
+    IUnitOfWork unitOfWork,
+    IEtagService etagService
 ) : ICommandHandler<UpdateSettlementCommand>
 {
     public async Task<Result> Handle(UpdateSettlementCommand request, CancellationToken cancellationToken)
@@ -29,6 +31,11 @@ public class UpdateSettlementCommandHandler(
         if (settlement is null)
         {
             return SettlementErrors.NotFound;
+        }
+
+        if (etagService.HasIfMatchConflict(settlement.LastModified))
+        {
+            return SettlementErrors.IfMatchHeaderConflict;
         }
 
         var participantsToRemove = GetParticipantsToRemove(settlement, request);
