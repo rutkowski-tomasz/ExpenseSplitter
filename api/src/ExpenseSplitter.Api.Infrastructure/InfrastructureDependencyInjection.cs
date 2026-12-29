@@ -152,10 +152,6 @@ public static class InfrastructureDependencyInjection
         //
         //     redisOptions.Configuration = connection;
         // });
-        // services.AddTransient<ICacheService, DistributedCacheService>();
-
-        // services.AddSingleton<ICacheService, InMemoryCacheService>();
-        // services.AddMemoryCache();
 #pragma warning restore S125
     }
 
