@@ -1,21 +1,22 @@
 import { z } from 'zod';
+import { getTotalAmount, isValidAmount } from './expense-form-values';
+
+const allocationSchema = z.object({
+  participantId: z.string(),
+  value: z.string().refine(isValidAmount, 'Please enter a valid amount'),
+});
 
 export const expenseFormSchema = z.object({
-  name: z.string().min(1, 'Please enter an expense name').trim(),
+  name: z.string().trim().min(1, 'Please enter an expense name'),
   paymentDate: z.string().min(1, 'Please select a payment date'),
   payingParticipantId: z.string().min(1, 'Please select who paid'),
-  allocations: z.array(z.object({
-    participantId: z.string(),
-    value: z.number().min(0.01, 'Amount must be greater than 0'),
-  })).min(1, 'Please add at least one allocation'),
-}).refine(
-  (data) => {
-    const totalAllocation = data.allocations.reduce((sum, allocation) => sum + allocation.value, 0);
-    return totalAllocation > 0;
-  },
-  { message: 'Total allocation must be greater than 0', path: ['allocations'] }
-);
+  allocations: z.array(allocationSchema).refine(
+    (allocations) => getTotalAmount(allocations) > 0,
+    'Please enter an amount for at least one person'
+  ),
+});
 
+export type ExpenseFormAllocation = z.infer<typeof allocationSchema>;
 export type ExpenseFormData = z.infer<typeof expenseFormSchema>;
 
 export type CreateExpenseRequestAllocation = {

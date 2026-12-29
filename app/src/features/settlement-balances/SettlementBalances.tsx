@@ -3,11 +3,13 @@ import { Badge } from '~/components/ui/badge';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { DollarSign } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useGetSettlementBalancesQuery } from './settlement-balances-api';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { CardLoading } from '../loading/CardLoading';
 import { CardError } from '../error/CardError';
-import { formatCurrency } from '~/lib/format';
+import { getPrefilledExpensePath } from '~/features/expense-form/expense-prefill';
+import { formatCurrency, todayIsoDate } from '~/lib/format';
 
 interface Participant {
   id: string;
@@ -21,6 +23,7 @@ interface SettlementBalancesProps {
 }
 
 export function SettlementBalances({ settlementId, participants, claimedParticipantId }: SettlementBalancesProps) {
+  const navigate = useNavigate();
   const { data: reimbursementData, isLoading, error } = useGetSettlementBalancesQuery(settlementId);
 
   const getParticipantName = (participantId: string) => {
@@ -132,23 +135,15 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                       size="sm"
                       variant="secondary"
                       className="mt-1 h-6 text-xs"
-                      onClick={() => {
-                        const prefill = {
-                          name: `Settlement payment`,
-                          paymentDate: new Date().toISOString().split('T')[0],
-                          payingParticipantId: reimbursement.fromParticipantId,
-                          allocations: participants.map(p => ({
-                            participantId: p.id,
-                            value:
-                              p.id === reimbursement.toParticipantId
-                                ? reimbursement.value
-                                : 0,
-                          })),
-                        };
-                        window.location.assign(
-                          `/settlements/${settlementId}/expenses/create?prefill=${encodeURIComponent(JSON.stringify(prefill))}`
-                        );
-                      }}
+                      onClick={() => navigate(getPrefilledExpensePath(settlementId, {
+                        name: 'Settlement payment',
+                        paymentDate: todayIsoDate(),
+                        payingParticipantId: reimbursement.fromParticipantId,
+                        allocations: [{
+                          participantId: reimbursement.toParticipantId,
+                          value: reimbursement.value,
+                        }],
+                      }))}
                     >
                       Settle
                     </Button>
