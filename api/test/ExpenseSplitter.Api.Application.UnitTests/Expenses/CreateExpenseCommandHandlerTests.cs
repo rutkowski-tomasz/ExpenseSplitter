@@ -98,6 +98,20 @@ public class CreateExpenseCommandHandlerTests
     }
 
     [Fact]
+    public async Task Validate_ShouldFail_WhenParticipantHasManyAllocations()
+    {
+        var duplicatedParticipantCommand = ComposeCommand([settlement.Participants[0].Id.Value, settlement.Participants[0].Id.Value]).Create();
+
+        var validator = new CreateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(duplicatedParticipantCommand);
+
+        result.Errors.Should().Contain(x =>
+            x.PropertyName == nameof(CreateExpenseCommand.Allocations) &&
+            x.ErrorMessage == "Each participant can have only one allocation"
+        );
+    }
+
+    [Fact]
     public async Task Validate_ShouldFail_WhenPaymentDateIsInTheFuture()
     {
         var futurePaymentCommand = ComposeCommand([.. settlement.Participants.Select(x => x.Id.Value)])

@@ -22,8 +22,11 @@ public sealed class CreateExpenseCommandValidator : AbstractValidator<CreateExpe
             .SetValidator(new CreateExpenseCommandAllocationValidator());
 
         RuleFor(x => x.Allocations)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .WithMessage("Must contain at least one allocation");
+            .WithMessage("Must contain at least one allocation")
+            .Must(x => x.DistinctBy(y => y.ParticipantId).Count() == x.Count())
+            .WithMessage("Each participant can have only one allocation");
     }
 }
 
