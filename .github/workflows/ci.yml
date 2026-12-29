@@ -180,7 +180,7 @@ jobs:
           name: ${{ steps.version.outputs.new_tag }}
           body: ${{ steps.version.outputs.changelog }}
 
-      - name: Ouput version in summary
+      - name: Output version in summary
         run: |
           echo "🏷️ Version: ${{ steps.version.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
           if ${{ env.PushImage == 'true' }}; then
