@@ -14,7 +14,6 @@ export function useGetAllSettlementsQuery(page: number = 1, pageSize: number = 1
       return await getAllSettlements(page, pageSize);
     },
     placeholderData: (previousData) => previousData,
-    retry: 1,
     staleTime: 5 * 60 * 1000,
   });
 }

@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '~/components/ui/alert-dialog';
 import { toast } from '~/hooks/use-toast';
 import { useDeleteSettlementMutation, useLeaveSettlementMutation } from '~/features/settlement-details/settlement-details-api';
+import { getErrorMessage } from '~/lib/api-error';
 
 interface SettlementMenuProps {
   settlementName: string;
@@ -61,7 +62,7 @@ export function SettlementMenu({
       onError: (error) => {
         toast({
           title: "Delete failed",
-          description: error instanceof Error ? error.message : "Failed to delete settlement.",
+          description: getErrorMessage(error, "Failed to delete settlement."),
           variant: "destructive",
         });
       },
@@ -80,7 +81,7 @@ export function SettlementMenu({
       onError: (error) => {
         toast({
           title: "Leave failed",
-          description: error instanceof Error ? error.message : "Failed to leave settlement.",
+          description: getErrorMessage(error, "Failed to leave settlement."),
           variant: "destructive",
         });
       },

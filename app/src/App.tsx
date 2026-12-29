@@ -1,7 +1,7 @@
 import { Toaster } from "~/components/ui/toaster";
 import { Toaster as Sonner } from "~/components/ui/sonner";
 import { TooltipProvider } from "~/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useEffect } from "react";
 import Index from "~/pages/Index";
@@ -15,11 +15,12 @@ import NotFoundPage from "~/pages/NotFoundPage";
 import { useAuthStore } from "~/stores/authStore";
 import { SettlementCreatePage } from "~/pages/SettlementCreatePage";
 import { SettlementEditPage } from "~/pages/SettlementEditPage";
-import { ExpenseCreatePage } from "./pages/ExpenseCreatePage";
+import { ExpenseCreatePage } from "~/pages/ExpenseCreatePage";
 import { ExpenseEditPage } from "~/pages/ExpenseEditPage";
 import { ClaimParticipantPage } from "~/pages/ClaimParticipantPage";
+import { createQueryClient } from "~/lib/query-client";
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 function ProtectedRoute() {
   const { isAuthenticated, isInitialized } = useAuthStore();

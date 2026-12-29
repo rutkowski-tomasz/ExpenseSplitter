@@ -25,7 +25,6 @@ export function useGetSettlementQuery(settlementId: string) {
     queryFn: async () => {
       return await getSettlement(settlementId);
     },
-    retry: 1,
     staleTime: 5 * 60 * 1000,
     enabled: !!settlementId,
   });

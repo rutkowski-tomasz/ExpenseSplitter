@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '~/components/ui/alert-dialog';
 import { toast } from '~/hooks/use-toast';
 import { useDeleteExpenseMutation } from '~/features/expense-details/expense-details-api';
+import { getErrorMessage } from '~/lib/api-error';
 
 interface ExpenseMenuProps {
   expenseId: string;
@@ -36,7 +37,7 @@ export function ExpenseMenu({
       onError: (error) => {
         toast({
           title: "Delete failed",
-          description: error instanceof Error ? error.message : "Failed to delete expense.",
+          description: getErrorMessage(error, "Failed to delete expense."),
           variant: "destructive",
         });
       },

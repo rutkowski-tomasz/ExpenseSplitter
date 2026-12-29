@@ -10,6 +10,7 @@ import { useToast } from '~/hooks/use-toast';
 import { useJoinSettlementMutation } from './join-settlement-api';
 import { joinSettlementFormSchema, type JoinSettlementFormData } from './join-settlement-models';
 import { useState } from 'react';
+import { getErrorMessage } from '~/lib/api-error';
 
 export function JoinSettlement() {
   const navigate = useNavigate();
@@ -24,23 +25,21 @@ export function JoinSettlement() {
     },
   });
 
-  const handleJoin = async (data: JoinSettlementFormData) => {
+  const handleJoin = (data: JoinSettlementFormData) => {
     setFormError(null);
-    const result = await joinMutation.mutateAsync({
-      body: {
-        inviteCode: data.inviteCode,
-      },
-    });
-    result.match(
-      (settlementId) => {
-        toast({
-          title: 'Success',
-          description: 'Joined settlement successfully!',
-        });
-        navigate(`/settlements/${settlementId}`);
-      },
-      (errorMessage) => {
-        setFormError(errorMessage);
+    joinMutation.mutate(
+      { body: { inviteCode: data.inviteCode } },
+      {
+        onSuccess: (settlementId) => {
+          toast({
+            title: 'Success',
+            description: 'Joined settlement successfully!',
+          });
+          navigate(`/settlements/${settlementId}`);
+        },
+        onError: (error) => {
+          setFormError(getErrorMessage(error, 'Failed to join settlement'));
+        },
       }
     );
   };

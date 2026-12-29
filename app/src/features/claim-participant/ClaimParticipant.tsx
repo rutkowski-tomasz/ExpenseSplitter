@@ -7,6 +7,7 @@ import { useGetSettlementQuery, useClaimParticipantMutation } from './claim-part
 import { Helmet } from 'react-helmet';
 import { Loading } from '../loading/Loading';
 import { Error } from '../error/Error';
+import { getErrorMessage } from '~/lib/api-error';
 
 export function ClaimParticipant() {
   const { settlementId } = useParams<{ settlementId: string }>();
@@ -27,7 +28,7 @@ export function ClaimParticipant() {
           navigate(`/settlements/${settlementId}`);
         },
         onError: (error) => {
-          setFormError(error instanceof Error ? error.message : "Failed to claim participant. Please try again.");
+          setFormError(getErrorMessage(error, 'Failed to claim participant. Please try again.'));
         },
       }
     );

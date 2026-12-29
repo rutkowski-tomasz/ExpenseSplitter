@@ -5,6 +5,7 @@ import { SettlementCard } from './SettlementCard';
 import { CardLoading } from '../loading/CardLoading';
 import { Card, CardContent } from '~/components/ui/card';
 import { useGetAllSettlementsQuery } from './settlements-list-api';
+import { getErrorMessage } from '~/lib/api-error';
 import { formatLastActivity } from '~/lib/utils';
 
 export function SettlementsList() {
@@ -39,7 +40,7 @@ export function SettlementsList() {
             </div>
             <h3 className="font-semibold mb-2">Failed to load settlements</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              {error instanceof Error ? error.message : "Something went wrong"}
+              {getErrorMessage(error)}
             </p>
             <Button onClick={() => refetch()} variant="outline" className="gap-2">
               <RefreshCw className="w-4 h-4" />
