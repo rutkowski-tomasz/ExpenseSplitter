@@ -26,6 +26,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         var problemDetails = GetProblemDetails(exception, httpContext);
         
+        httpContext.Response.StatusCode = problemDetails.Status!.Value;
+
         var problemDetailsService = httpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
         
         await problemDetailsService.WriteAsync(new ProblemDetailsContext

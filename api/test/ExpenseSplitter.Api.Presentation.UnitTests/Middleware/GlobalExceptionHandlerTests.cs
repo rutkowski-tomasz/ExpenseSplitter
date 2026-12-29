@@ -33,6 +33,7 @@ public class GlobalExceptionHandlerTests
 
         // Assert
         result.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         await _problemDetailsService.Received(1).WriteAsync(Arg.Is<ProblemDetailsContext>(pdc => 
             pdc.HttpContext == context &&
             pdc.ProblemDetails.Status == StatusCodes.Status400BadRequest &&
@@ -55,6 +56,7 @@ public class GlobalExceptionHandlerTests
 
         // Assert
         result.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         await _problemDetailsService.Received(1).WriteAsync(Arg.Is<ProblemDetailsContext>(pdc => 
             pdc.HttpContext == context &&
             pdc.ProblemDetails.Status == StatusCodes.Status400BadRequest &&
@@ -76,6 +78,7 @@ public class GlobalExceptionHandlerTests
 
         // Assert
         result.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
         await _problemDetailsService.Received(1).WriteAsync(Arg.Is<ProblemDetailsContext>(pdc => 
             pdc.HttpContext == context &&
             pdc.ProblemDetails.Status == StatusCodes.Status500InternalServerError &&
