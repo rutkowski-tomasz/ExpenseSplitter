@@ -35,6 +35,7 @@ export type UpdateSettlementRequestBody = {
 
 export type UpdateSettlementRequest = {
   settlementId: string;
+  etag: string | null;
   body: UpdateSettlementRequestBody;
 };
 

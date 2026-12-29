@@ -2,9 +2,9 @@ import { useQuery, useMutation, useQueryClient, UseQueryOptions } from "@tanstac
 import { GetSettlementResponse } from "./settlement-details-models";
 import { apiCall } from "~/lib/api";
 
-async function getSettlement(settlementId: string): Promise<GetSettlementResponse> {
+export async function getSettlement(settlementId: string): Promise<GetSettlementResponse> {
   const response = await apiCall(`/api/v1/Settlements/${settlementId}`);
-  return await response.json();
+  return { ...await response.json(), etag: response.headers.get('ETag') };
 }
 
 async function deleteSettlement(settlementId: string): Promise<void> {

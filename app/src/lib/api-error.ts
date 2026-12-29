@@ -63,6 +63,10 @@ export function parseErrorMessage(status: number, body: string): string {
   return (isReadableText ? toMessage(body) : undefined) ?? fallback;
 }
 
+export function isPreconditionFailed(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 412;
+}
+
 export function toApiError(error: unknown): ApiError {
   return error instanceof ApiError ? error : new ApiError(NETWORK_ERROR_STATUS, DEFAULT_MESSAGE);
 }

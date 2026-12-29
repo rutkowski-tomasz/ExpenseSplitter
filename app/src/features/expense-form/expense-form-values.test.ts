@@ -12,6 +12,7 @@ const settlement = {
   id: 'settlement-1',
   name: 'Trip',
   inviteCode: 'abc23XYZ',
+  etag: 'version-1',
   totalCost: 0,
   creatorUserId: 'user-1',
   claimedParticipantId: 'bob',

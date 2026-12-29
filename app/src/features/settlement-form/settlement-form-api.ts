@@ -13,12 +13,13 @@ async function createSettlement(data: CreateSettlementRequest): Promise<CreateSe
   return await response.json();
 }
 
-async function updateSettlement(data: UpdateSettlementRequest): Promise<UpdateSettlementResponse> {
+export async function updateSettlement(data: UpdateSettlementRequest): Promise<UpdateSettlementResponse> {
   await apiCall(`/api/v1/Settlements/${data.settlementId}`, {
     method: 'PUT',
     body: JSON.stringify(data.body),
     headers: {
       'Content-Type': 'application/json',
+      ...(data.etag ? { 'If-Match': data.etag } : {}),
     },
   });
 }

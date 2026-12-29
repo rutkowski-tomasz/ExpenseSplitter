@@ -11,6 +11,7 @@ export interface GetSettlementResponse {
   claimedParticipantId?: string;
   creatorUserId: string;
   participants: GetSettlementResponseParticipant[];
+  etag: string | null;
 }
 
 export interface GetSettlementResponseParticipant {

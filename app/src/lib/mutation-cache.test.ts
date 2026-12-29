@@ -63,7 +63,7 @@ const mutations = {
   claimParticipant: () => runMutation(useClaimParticipantMutation, { settlementId, participantId: 'participant-1' }),
   joinSettlement: () => runMutation(useJoinSettlementMutation, { body: { inviteCode: 'abc23XYZ' } }),
   createSettlement: () => runMutation(useCreateSettlementMutation, { name: 'Trip', participantNames: ['Ada'] }),
-  updateSettlement: () => runMutation(useUpdateSettlementMutation, { settlementId, body: { name: 'Trip', participants: [] } }),
+  updateSettlement: () => runMutation(useUpdateSettlementMutation, { settlementId, etag: null, body: { name: 'Trip', participants: [] } }),
   deleteSettlement: () => runMutation(useDeleteSettlementMutation, settlementId),
   leaveSettlement: () => runMutation(useLeaveSettlementMutation, settlementId),
 };

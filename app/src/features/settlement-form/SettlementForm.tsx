@@ -13,7 +13,7 @@ import { settlementFormSchema, type SettlementFormData } from './settlement-form
 import { getExistingSettlementValues, getNewSettlementValues, toCreateSettlementRequest, toUpdateSettlementBody } from './settlement-form-values';
 import { type GetSettlementResponse } from '~/features/settlement-details/settlement-details-models';
 import { useAuthStore } from '~/stores/authStore';
-import { getErrorMessage } from '~/lib/api-error';
+import { getErrorMessage, isPreconditionFailed } from '~/lib/api-error';
 import { formQueryOptions } from '~/lib/form-query';
 import { Helmet } from 'react-helmet';
 import { Loading } from '../loading/Loading';
@@ -23,7 +23,7 @@ export function SettlementForm() {
   const { settlementId = '' } = useParams<{ settlementId: string }>();
   const isEditMode = !!settlementId;
 
-  const { data: settlement, isFetchedAfterMount, isSuccess } = useGetSettlementQuery(settlementId, {
+  const { data: settlement, isFetchedAfterMount, isSuccess, isFetching, refetch } = useGetSettlementQuery(settlementId, {
     ...formQueryOptions,
     enabled: isEditMode,
   });
@@ -34,14 +34,23 @@ export function SettlementForm() {
   if (isEditMode && !isSuccess)
     return <Error />;
 
-  return <SettlementFormFields key={settlementId} settlement={settlement} />;
+  return (
+    <SettlementFormFields
+      key={settlement?.etag ?? settlementId}
+      settlement={settlement}
+      isReloading={isFetching}
+      onReload={() => refetch()}
+    />
+  );
 }
 
 interface SettlementFormFieldsProps {
   settlement?: GetSettlementResponse;
+  isReloading: boolean;
+  onReload: () => void;
 }
 
-function SettlementFormFields({ settlement }: SettlementFormFieldsProps) {
+function SettlementFormFields({ settlement, isReloading, onReload }: SettlementFormFieldsProps) {
   const navigate = useNavigate();
   const { username } = useAuthStore();
   const isEditMode = !!settlement;
@@ -64,6 +73,7 @@ function SettlementFormFields({ settlement }: SettlementFormFieldsProps) {
     if (settlement) {
       const payload = {
         settlementId: settlement.id,
+        etag: settlement.etag,
         body: toUpdateSettlementBody(data),
       };
       updateMutation.mutate(payload, {
@@ -214,7 +224,16 @@ function SettlementFormFields({ settlement }: SettlementFormFieldsProps) {
           }
         </Button>
         
-        {submitError && (
+        {isPreconditionFailed(submitError) ? (
+          <div className="text-center space-y-3" role="alert">
+            <p className="text-destructive text-sm">
+              Someone else changed this settlement while you were editing it. Load the latest version, then make your changes again.
+            </p>
+            <Button type="button" variant="secondary" onClick={onReload} disabled={isReloading}>
+              Load latest version
+            </Button>
+          </div>
+        ) : submitError && (
           <div className="text-destructive text-center mt-2 text-sm">
             {getErrorMessage(submitError)}
           </div>
