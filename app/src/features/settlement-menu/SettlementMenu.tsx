@@ -32,7 +32,7 @@ export function SettlementMenu({
         title: "Link copied!",
         description: "Settlement invite link has been copied to clipboard.",
       });
-    } catch (err) {
+    } catch {
       toast({
         title: "Failed to copy",
         description: "Could not copy link to clipboard.",

@@ -7,7 +7,7 @@ async function getAllSettlements(page: number, pageSize: number): Promise<GetAll
   return await response.json();
 }
 
-export function getAllSettlementsQuery(page: number = 1, pageSize: number = 10) {
+export function useGetAllSettlementsQuery(page: number = 1, pageSize: number = 10) {
   return useQuery({
     queryKey: ['settlements', page, pageSize],
     queryFn: async () => {

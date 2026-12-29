@@ -1,19 +1,15 @@
-import { Plus, Search, Loader2, RefreshCw } from 'lucide-react';
+import { Plus, Search, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '~/components/ui/button';
 import { SettlementCard } from './SettlementCard';
 import { CardLoading } from '../loading/CardLoading';
-import { CardError } from '../error/CardError';
 import { Card, CardContent } from '~/components/ui/card';
-import { getAllSettlementsQuery } from './settlements-list-api';
+import { useGetAllSettlementsQuery } from './settlements-list-api';
 import { formatLastActivity } from '~/lib/utils';
 
-interface SettlementsListProps {
-}
-
-export function SettlementsList({ }: SettlementsListProps) {
+export function SettlementsList() {
   const navigate = useNavigate();
-  const { data: settlementsData, isLoading, error, refetch } = getAllSettlementsQuery(1, 50);
+  const { data: settlementsData, isLoading, error, refetch } = useGetAllSettlementsQuery(1, 50);
 
   const settlements = settlementsData?.settlements || [];
 
