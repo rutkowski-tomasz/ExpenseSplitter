@@ -38,7 +38,7 @@ services:
       - KC_BOOTSTRAP_ADMIN_USERNAME=${KEYCLOAK_ADMIN_USERNAME}
       - KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
-      - ./.containers/expensesplitter-idp:/opt/jboss/keycloak/standalone/data
+      - expensesplitter-idp:/opt/keycloak/data
       - ./.files/expensesplitter-idp-realm-export.json:/opt/keycloak/data/import/realm.json:ro
     ports:
       - 18080:8080
@@ -60,6 +60,10 @@ services:
     ports:
       - 5050:80
     volumes:
-      - ./.containers/pgadmin:/var/lib/pgadmin
+      - expensesplitter-pgadmin:/var/lib/pgadmin
     depends_on:
       - expensesplitter-db
+
+volumes:
+  expensesplitter-idp:
+  expensesplitter-pgadmin:
