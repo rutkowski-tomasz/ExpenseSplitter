@@ -96,6 +96,45 @@ public class CreateExpenseCommandHandlerTests
         result.IsFailure.Should().BeTrue();
         result.AppError.Should().Be(ParticipantErrors.NotFound);
     }
+
+    [Fact]
+    public async Task Validate_ShouldFail_WhenPaymentDateIsInTheFuture()
+    {
+        var futurePaymentCommand = ComposeCommand([.. settlement.Participants.Select(x => x.Id.Value)])
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2))
+            .Create();
+
+        var validator = new CreateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(futurePaymentCommand);
+
+        result.Errors.Should().ContainSingle(x => x.PropertyName == nameof(CreateExpenseCommand.PaymentDate));
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess_WhenPaymentDateIsOneDayAheadOfUtc()
+    {
+        var nextDayPaymentCommand = ComposeCommand([.. settlement.Participants.Select(x => x.Id.Value)])
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1))
+            .Create();
+
+        var validator = new CreateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(nextDayPaymentCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess()
+    {
+        var validCommand = ComposeCommand([.. settlement.Participants.Select(x => x.Id.Value)])
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.Today).AddDays(-1))
+            .Create();
+
+        var validator = new CreateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(validCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
     
     private IPostprocessComposer<CreateExpenseCommand> ComposeCommand(List<Guid> participantIds)
     {

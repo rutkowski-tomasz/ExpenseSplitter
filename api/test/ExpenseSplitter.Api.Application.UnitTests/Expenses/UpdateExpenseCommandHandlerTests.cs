@@ -258,6 +258,45 @@ public class UpdateExpenseCommandHandlerTests
         await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Validate_ShouldFail_WhenPaymentDateIsInTheFuture()
+    {
+        var futurePaymentCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(futurePaymentCommand);
+
+        result.Errors.Should().ContainSingle(x => x.PropertyName == nameof(UpdateExpenseCommand.PaymentDate));
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess_WhenPaymentDateIsOneDayAheadOfUtc()
+    {
+        var nextDayPaymentCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(nextDayPaymentCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Validate_ShouldSuccess()
+    {
+        var validCommand = ComposeCommand()
+            .With(x => x.PaymentDate, DateOnly.FromDateTime(DateTime.Today).AddDays(-1))
+            .Create();
+
+        var validator = new UpdateExpenseCommandValidator();
+        var result = await validator.ValidateAsync(validCommand);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     private IPostprocessComposer<UpdateExpenseCommand> ComposeCommand()
     {
         var allocations = settlement.Participants
