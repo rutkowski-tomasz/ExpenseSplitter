@@ -11,11 +11,13 @@ public sealed record UserMeResponse(
 
 public class UserMeEndpoint() : Endpoint<GetLoggedInUserQuery, GetLoggedInUserQueryResult, UserMeResponse>(
     Endpoints.Users.Get("me").ProducesErrorCodes([
-        StatusCodes.Status400BadRequest
+        StatusCodes.Status401Unauthorized,
+        StatusCodes.Status404NotFound
     ]),
     result => new UserMeResponse(
         result.Id,
         result.Email,
         result.Nickname
-    )
+    ),
+    builder => builder.RequireAuthorization()
 );
