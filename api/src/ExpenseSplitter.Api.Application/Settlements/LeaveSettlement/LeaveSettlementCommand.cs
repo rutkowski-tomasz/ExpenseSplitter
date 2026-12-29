@@ -3,5 +3,5 @@
 namespace ExpenseSplitter.Api.Application.Settlements.LeaveSettlement;
 
 public sealed record LeaveSettlementCommand(
-    Guid SettlemetId
+    Guid SettlementId
 ) : ICommand;

@@ -15,7 +15,7 @@ public class LeaveSettlementCommandHandler(
 {
     public async Task<Result> Handle(LeaveSettlementCommand request, CancellationToken cancellationToken)
     {
-        var settlementId = new SettlementId(request.SettlemetId);
+        var settlementId = new SettlementId(request.SettlementId);
         var settlement = await settlementRepository.GetById(settlementId, cancellationToken);
 
         if (settlement is null)

@@ -8,6 +8,6 @@ public sealed class LeaveSettlementCommandValidator : AbstractValidator<LeaveSet
 {
     public LeaveSettlementCommandValidator()
     {
-        RuleFor(x => x.SettlemetId).NotEmpty();
+        RuleFor(x => x.SettlementId).NotEmpty();
     }
 }
