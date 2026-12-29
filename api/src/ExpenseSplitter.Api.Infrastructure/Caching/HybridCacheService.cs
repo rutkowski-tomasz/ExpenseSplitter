@@ -13,6 +13,12 @@ public class HybridCacheService(HybridCache cache) : ICacheService
             LocalCacheExpiration = TimeSpan.FromMinutes(5) * LocalCacheMultiplier,
             Expiration = TimeSpan.FromMinutes(5)
         };
+
+    private static readonly HybridCacheEntryOptions LookupOnlyCacheEntryOptions
+        = new()
+        {
+            Flags = HybridCacheEntryFlags.DisableUnderlyingData | HybridCacheEntryFlags.DisableLocalCacheWrite
+        };
     
     public async Task<T> GetOrCreate<T>(
         string key,
@@ -84,11 +90,7 @@ public class HybridCacheService(HybridCache cache) : ICacheService
         var result = await cache.GetOrCreateAsync(
             key,
             _ => ValueTask.FromResult<T?>(default),
-            new HybridCacheEntryOptions
-            {
-                Expiration = TimeSpan.FromMicroseconds(1),
-                LocalCacheExpiration = TimeSpan.FromMicroseconds(1)
-            },
+            LookupOnlyCacheEntryOptions,
             cancellationToken: cancellationToken
         );
 
