@@ -76,7 +76,7 @@ export function SettlementMenu({
           title: "Left settlement",
           description: "You have successfully left the settlement.",
         });
-        navigate('/settlements');
+        navigate('/dashboard');
       },
       onError: (error) => {
         toast({

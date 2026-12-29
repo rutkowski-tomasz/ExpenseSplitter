@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
@@ -29,10 +29,8 @@ export function SettlementDetails() {
   if (error || !settlement)
     return <Error />;
 
-  if (!settlement.claimedParticipantId) {
-    navigate(`/settlements/${settlementId}/claim`);
-    return null;
-  }
+  if (!settlement.claimedParticipantId)
+    return <Navigate to={`/settlements/${settlementId}/claim`} replace />;
 
   return (
     <div className="min-h-screen bg-gradient-hero">
