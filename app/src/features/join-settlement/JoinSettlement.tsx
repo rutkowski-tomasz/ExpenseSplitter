@@ -10,6 +10,7 @@ import { useToast } from '~/hooks/use-toast';
 import { useJoinSettlementMutation } from './join-settlement-api';
 import { joinSettlementFormSchema, type JoinSettlementFormData } from './join-settlement-models';
 import { useState } from 'react';
+import { Helmet } from 'react-helmet';
 import { getErrorMessage } from '~/lib/api-error';
 
 export function JoinSettlement() {
@@ -47,6 +48,9 @@ export function JoinSettlement() {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
+      <Helmet>
+        <title>Join Settlement</title>
+      </Helmet>
       <div className="bg-white border-b border-border p-4">
         <div className="flex items-center gap-3">
           <Button 
