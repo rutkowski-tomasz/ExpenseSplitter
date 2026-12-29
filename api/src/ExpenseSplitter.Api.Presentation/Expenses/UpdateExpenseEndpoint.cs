@@ -33,10 +33,10 @@ public class UpdateExpenseEndpoint() : Endpoint<UpdateExpenseRequest, UpdateExpe
         request.Body.Title,
         request.Body.PaymentDate,
         request.Body.PayingParticipantId,
-        request.Body.Allocations.Select(x => new UpdateExpenseCommandAllocation(
-            x.Id,
-            x.ParticipantId,
-            x.Value
+        (request.Body.Allocations ?? []).Select(x => new UpdateExpenseCommandAllocation(
+            x?.Id,
+            x?.ParticipantId ?? Guid.Empty,
+            x?.Value ?? 0
         ))
     )
 );

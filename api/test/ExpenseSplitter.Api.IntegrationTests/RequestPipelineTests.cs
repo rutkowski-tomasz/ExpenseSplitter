@@ -59,6 +59,55 @@ public class RequestPipelineTests(IntegrationTestWebAppFactory appFactory) : Bas
     }
 
     [Theory]
+    [InlineData("POST", "api/v1/expenses", "Allocations")]
+    [InlineData("PUT", "api/v1/expenses/0197f5a6-0000-7000-8000-000000000000", "Allocations")]
+    [InlineData("PUT", "api/v1/settlements/0197f5a6-0000-7000-8000-000000000000", "Participants")]
+    public async Task Request_ShouldReportMissingCollection_WhenItIsNotInBody(string method, string path, string property)
+    {
+        using var client = await AppFactory.CreateClientForNewUserAsync();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        request.Content = JsonContent.Create(new { });
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem
+            .GetProperty("errors")
+            .EnumerateArray()
+            .Should()
+            .Contain(error => error.GetProperty("propertyName").GetString() == property);
+    }
+
+    [Theory]
+    [InlineData("POST", "api/v1/expenses", "allocations", "Allocations[0].ParticipantId")]
+    [InlineData("PUT", "api/v1/expenses/0197f5a6-0000-7000-8000-000000000000", "allocations", "Allocations[0].ParticipantId")]
+    [InlineData("PUT", "api/v1/settlements/0197f5a6-0000-7000-8000-000000000000", "participants", "Participants[0].Nickname")]
+    public async Task Request_ShouldReportNullElement_WhenItIsInCollection(
+        string method,
+        string path,
+        string collection,
+        string property
+    )
+    {
+        using var client = await AppFactory.CreateClientForNewUserAsync();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        request.Content = JsonContent.Create(new Dictionary<string, object?[]> { [collection] = [null] });
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem
+            .GetProperty("errors")
+            .EnumerateArray()
+            .Should()
+            .Contain(error => error.GetProperty("propertyName").GetString() == property);
+    }
+
+    [Theory]
     [InlineData("page=0&pageSize=10")]
     [InlineData("page=-1&pageSize=10")]
     [InlineData("page=1&pageSize=-1")]

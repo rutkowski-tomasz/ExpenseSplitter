@@ -32,9 +32,9 @@ public class CreateExpenseEndpoint() : Endpoint<CreateExpenseRequest, CreateExpe
         request.Body.PaymentDate,
         request.Body.SettlementId,
         request.Body.PayingParticipantId,
-        request.Body.Allocations.Select(x => new CreateExpenseCommandAllocation(
-            x.ParticipantId,
-            x.Value
+        (request.Body.Allocations ?? []).Select(x => new CreateExpenseCommandAllocation(
+            x?.ParticipantId ?? Guid.Empty,
+            x?.Value ?? 0
         ))
     ),
     result => result,

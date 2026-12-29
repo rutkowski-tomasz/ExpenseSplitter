@@ -27,9 +27,9 @@ public class UpdateSettlementEndpoint() : Endpoint<UpdateSettlementRequest, Upda
     request => new UpdateSettlementCommand(
         request.SettlementId,
         request.Body.Name,
-        request.Body.Participants.Select(x => new UpdateSettlementCommandParticipant(
-            x.Id,
-            x.Nickname
+        (request.Body.Participants ?? []).Select(x => new UpdateSettlementCommandParticipant(
+            x?.Id,
+            x?.Nickname ?? string.Empty
         ))
     )
 );
