@@ -10,21 +10,14 @@ import { Loading } from '../loading/Loading';
 import { Error } from '../error/Error';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { ExpenseMenu } from '~/features/expense-menu/ExpenseMenu';
+import { getEqualShare } from './expense-details-models';
+import { formatCurrency, formatDate, pluralize } from '~/lib/format';
 
 export function ExpenseDetails() {
   const { settlementId, expenseId } = useParams<{ settlementId: string; expenseId: string }>();
   const navigate = useNavigate();
   
   const { data: expense, isLoading, error } = useGetExpenseAndSettlementQuery(expenseId || '', settlementId || '');
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric', 
-      year: 'numeric' 
-    });
-  };
 
   if (isLoading)
     return <Loading />;
@@ -35,6 +28,8 @@ export function ExpenseDetails() {
   if (!expense) {
     return null;
   }
+
+  const equalShare = getEqualShare(expense.allocations);
 
   return (
     <div className="min-h-screen bg-gradient-hero">
@@ -73,7 +68,7 @@ export function ExpenseDetails() {
         <Card className="shadow-card border-0">
           <CardContent className="p-6">
             <div className="text-center space-y-4">
-              <div className="text-4xl font-bold text-foreground">${expense.amount.toFixed(2)}</div>
+              <div className="text-4xl font-bold text-foreground">{formatCurrency(expense.amount)}</div>
               <div className="text-muted-foreground">Total amount</div>
               
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -82,16 +77,20 @@ export function ExpenseDetails() {
               </div>
               
               <div className="flex items-center justify-center gap-4 pt-4 border-t border-border">
-                <div className="text-center">
-                  <div className="text-lg font-semibold text-primary">
-                    ${(expense.amount / expense.allocations.length).toFixed(2)}
-                  </div>
-                  <div className="text-xs text-muted-foreground">Per person</div>
-                </div>
-                <div className="w-px h-8 bg-border" />
+                {equalShare !== undefined && (
+                  <>
+                    <div className="text-center">
+                      <div className="text-lg font-semibold text-primary">
+                        {formatCurrency(equalShare)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Per person</div>
+                    </div>
+                    <div className="w-px h-8 bg-border" />
+                  </>
+                )}
                 <div className="text-center">
                   <div className="text-lg font-semibold text-foreground">{expense.allocations.length}</div>
-                  <div className="text-xs text-muted-foreground">People</div>
+                  <div className="text-xs text-muted-foreground">{pluralize(expense.allocations.length, 'Person', 'People')}</div>
                 </div>
               </div>
             </div>
@@ -119,7 +118,7 @@ export function ExpenseDetails() {
                     isClaimed={expense.payingParticipantId === expense.claimedParticipantId}
                   />
                 </div>
-                <div className="text-sm text-muted-foreground">Paid ${expense.amount.toFixed(2)}</div>
+                <div className="text-sm text-muted-foreground">Paid {formatCurrency(expense.amount)}</div>
               </div>
             </div>
           </CardContent>
@@ -147,7 +146,7 @@ export function ExpenseDetails() {
                   </span>
                 </div>
                 <Badge variant="secondary" className="rounded-full">
-                  ${allocation.amount.toFixed(2)}
+                  {formatCurrency(allocation.amount)}
                 </Badge>
               </div>
             ))}

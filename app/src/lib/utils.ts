@@ -1,18 +1,19 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from "clsx";
+import { differenceInCalendarDays } from "date-fns";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 export function formatLastActivity(dateStr: string): string {
   const date = new Date(dateStr);
-  const now = new Date();
-  const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-  
+  const diffInDays = differenceInCalendarDays(new Date(), date);
+
   if (diffInDays === 0) return 'Today';
   if (diffInDays === 1) return 'Yesterday';
-  if (diffInDays < 7) return `${diffInDays} days ago`;
-  if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
-  return date.toLocaleDateString();
+  if (diffInDays > 1 && diffInDays < 7) return `${diffInDays} days ago`;
+  if (diffInDays >= 7 && diffInDays < 14) return '1 week ago';
+  if (diffInDays >= 14 && diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
+  return date.toLocaleDateString('en-US', { dateStyle: 'medium' });
 }

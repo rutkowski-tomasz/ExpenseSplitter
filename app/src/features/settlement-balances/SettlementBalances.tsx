@@ -7,6 +7,7 @@ import { useGetSettlementBalancesQuery } from './settlement-balances-api';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { CardLoading } from '../loading/CardLoading';
 import { CardError } from '../error/CardError';
+import { formatCurrency } from '~/lib/format';
 
 interface Participant {
   id: string;
@@ -74,8 +75,7 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                       ${balance.value === 0 ? 'bg-gray-100 text-gray-700' : ''}
                     `}
                   >
-                    {balance.value !== 0 && (balance.value > 0 ? '+' : '')}
-                    ${Math.abs(balance.value).toFixed(2)}
+                    {formatCurrency(balance.value, { signed: true })}
                   </Badge>
                 </div>
               </CardContent>
@@ -107,7 +107,7 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                   <div className="flex items-center gap-3">
                     <Avatar className="w-8 h-8">
                       <AvatarFallback className="text-xs bg-white text-primary">
-                        {fromParticipantName.charAt(0)}
+                        {fromParticipantName.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="text-sm">
@@ -127,7 +127,7 @@ export function SettlementBalances({ settlementId, participants, claimedParticip
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold">${reimbursement.value.toFixed(2)}</div>
+                    <div className="font-bold">{formatCurrency(reimbursement.value)}</div>
                     <Button
                       size="sm"
                       variant="secondary"

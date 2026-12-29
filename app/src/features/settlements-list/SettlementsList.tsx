@@ -6,6 +6,7 @@ import { CardLoading } from '../loading/CardLoading';
 import { Card, CardContent } from '~/components/ui/card';
 import { useGetAllSettlementsQuery } from './settlements-list-api';
 import { getErrorMessage } from '~/lib/api-error';
+import { pluralize } from '~/lib/format';
 import { formatLastActivity } from '~/lib/utils';
 
 export function SettlementsList() {
@@ -84,7 +85,7 @@ export function SettlementsList() {
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Your Settlements</h2>
         <span className="text-sm text-muted-foreground">
-          {settlements.length} settlements
+          {settlements.length} {pluralize(settlements.length, 'settlement')}
         </span>
       </div>
       

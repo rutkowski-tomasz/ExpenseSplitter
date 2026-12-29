@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Button } from '~/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
+import { Card, CardContent } from '~/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useGetSettlementQuery } from './settlement-details-api';
 import { SettlementBalances } from '~/features/settlement-balances/SettlementBalances';
@@ -13,6 +13,7 @@ import { Helmet } from 'react-helmet';
 import { Loading } from '../loading/Loading';
 import { Error } from '../error/Error';
 import { SettlementMenu } from '~/features/settlement-menu/SettlementMenu';
+import { formatCurrency, pluralize } from '~/lib/format';
 
 export function SettlementDetails() {
   const { settlementId } = useParams<{ settlementId: string }>();
@@ -32,6 +33,9 @@ export function SettlementDetails() {
   if (!settlement.claimedParticipantId)
     return <Navigate to={`/settlements/${settlementId}/claim`} replace />;
 
+  const participantCount = settlement.participants.length;
+  const expenseCount = expensesData?.expenses?.length || 0;
+
   return (
     <div className="min-h-screen bg-gradient-hero">
       <Helmet>
@@ -50,7 +54,7 @@ export function SettlementDetails() {
           
           <div className="flex-1">
             <h1 className="text-xl font-bold text-foreground">{settlement.name}</h1>
-            <p className="text-sm text-muted-foreground">{settlement.participants.length} participants</p>
+            <p className="text-sm text-muted-foreground">{participantCount} {pluralize(participantCount, 'participant')}</p>
           </div>
           
           <div className="flex items-center gap-2">
@@ -68,22 +72,22 @@ export function SettlementDetails() {
         <Card className="shadow-card border-0">
           <CardContent className="p-6">
             <div className="text-center space-y-2">
-              <div className="text-3xl font-bold text-foreground">${settlement.totalCost.toFixed(2)}</div>
+              <div className="text-3xl font-bold text-foreground">{formatCurrency(settlement.totalCost)}</div>
               <div className="text-muted-foreground">Total group spending</div>
               
               <div className="flex items-center justify-center gap-4 mt-4">
                 <div className="text-center">
                   <div className="text-lg font-semibold text-green-600">
-                    {settlement.yourCost ? `$${settlement.yourCost.toFixed(2)}` : 'N/A'}
+                    {settlement.yourCost == null ? 'N/A' : formatCurrency(settlement.yourCost)}
                   </div>
                   <div className="text-xs text-muted-foreground">Your cost</div>
                 </div>
                 <div className="w-px h-8 bg-border" />
                 <div className="text-center">
                   <div className="text-lg font-semibold text-foreground">
-                    {expensesData?.expenses?.length || 0}
+                    {expenseCount}
                   </div>
-                  <div className="text-xs text-muted-foreground">Expenses</div>
+                  <div className="text-xs text-muted-foreground">{pluralize(expenseCount, 'Expense')}</div>
                 </div>
               </div>
             </div>

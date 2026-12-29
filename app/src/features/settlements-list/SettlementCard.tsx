@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from '~/components/ui/card';
 import { Badge } from '~/components/ui/badge';
 import { Users, Calendar, DollarSign, ArrowRight } from 'lucide-react';
+import { formatCurrency, pluralize } from '~/lib/format';
 
 interface Settlement {
   id: string;
@@ -37,7 +38,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Users className="w-4 h-4" />
-            <span>{settlement.participantCount} people</span>
+            <span>{settlement.participantCount} {pluralize(settlement.participantCount, 'person', 'people')}</span>
           </div>
           <div className="flex items-center gap-1">
             <Calendar className="w-4 h-4" />
@@ -52,7 +53,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
             <DollarSign className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Total expenses</span>
           </div>
-          <span className="font-medium">${settlement.totalExpenses.toFixed(2)}</span>
+          <span className="font-medium">{formatCurrency(settlement.totalExpenses)}</span>
         </div>
         
         {hasBalance && (
@@ -66,7 +67,7 @@ export function SettlementCard({ settlement, onClick }: SettlementCardProps) {
                 ${isOwing ? 'bg-red-100 text-red-700 hover:bg-red-200' : ''}
               `}
             >
-              {isOwed ? '+' : ''}${settlement.userBalance.toFixed(2)}
+              {formatCurrency(settlement.userBalance, { signed: true })}
             </Badge>
           </div>
         )}

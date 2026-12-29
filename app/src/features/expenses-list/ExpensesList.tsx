@@ -6,6 +6,7 @@ import { ExpenseListItem } from './expenses-list-models';
 import { ParticipantName } from '../participant-name/ParticipantName';
 import { CardLoading } from '../loading/CardLoading';
 import { CardError } from '../error/CardError';
+import { formatCurrency, formatDate } from '~/lib/format';
 
 interface ExpensesListProps {
   settlementId: string;
@@ -40,15 +41,6 @@ export function ExpensesList({ settlementId, participants, claimedParticipantId 
   const getParticipantName = (participantId: string): string => {
     const participant = participants.find(p => p.id === participantId);
     return participant?.nickname || 'Unknown';
-  };
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric', 
-      year: 'numeric' 
-    });
   };
 
   const expensesWithParticipantNames: ExpenseListItem[] = data.expenses.map(expense => ({
@@ -91,7 +83,7 @@ export function ExpensesList({ settlementId, participants, claimedParticipantId 
               
               <div className="text-right">
                 <div className="text-xl font-bold text-foreground">
-                  ${expense.amount.toFixed(2)}
+                  {formatCurrency(expense.amount)}
                 </div>
               </div>
             </div>

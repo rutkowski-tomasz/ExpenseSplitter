@@ -33,4 +33,10 @@ export interface ExpenseAllocationWithName extends ExpenseAllocation {
 
 export interface DeleteExpenseRequest {
   expenseId: string;
-} 
+}
+
+export function getEqualShare(allocations: Pick<ExpenseAllocation, 'amount'>[]): number | undefined {
+  const cents = allocations.map(({ amount }) => Math.round(amount * 100));
+  const isEqual = cents.length > 0 && Math.max(...cents) - Math.min(...cents) <= 1;
+  return isEqual ? allocations.reduce((sum, { amount }) => sum + amount, 0) / allocations.length : undefined;
+}
