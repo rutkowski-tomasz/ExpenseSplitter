@@ -55,11 +55,11 @@ app.UseCors("AllowLocalhost8080");
 
 app.UseTraceIdMiddleware();
 
-app.UseUserContextMiddleware();
-
 app.UseCustomExceptionHandler();
 
 app.UseAuthentication();
+
+app.UseUserContextMiddleware();
 
 app.UseAuthorization();
 
