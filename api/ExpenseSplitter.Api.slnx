@@ -1,19 +1,19 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
-    <File Path=".gitignore" />
+    <File Path="../.gitignore" />
     <File Path=".runsettings" />
     <File Path="Directory.Build.props" />
-    <File Path="README.md" />
+    <File Path="../README.md" />
   </Folder>
   <Folder Name="/Solution Items/.github/" />
   <Folder Name="/Solution Items/.github/workflows/">
     <File Path="../.github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/Solution Items/requests/">
-    <File Path="requests/Expense.http" />
-    <File Path="requests/Settlement.http" />
-    <File Path="requests/User.http" />
+    <File Path="../requests/Expense.http" />
+    <File Path="../requests/Settlement.http" />
+    <File Path="../requests/User.http" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/ExpenseSplitter.Api.Application/ExpenseSplitter.Api.Application.csproj" />

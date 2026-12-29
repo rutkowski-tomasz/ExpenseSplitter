@@ -2,6 +2,6 @@
     "rest-client.environmentVariables": {
         "$shared": {
             "baseUrl": "https://localhost:5001"
-        },
+        }
     }
 }

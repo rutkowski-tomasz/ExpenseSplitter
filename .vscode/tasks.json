@@ -7,7 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/ExpenseSplitter.Api.slnx",
+                "${workspaceFolder}/api/ExpenseSplitter.Api.slnx",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -19,7 +19,7 @@
             "type": "process",
             "args": [
                 "publish",
-                "${workspaceFolder}/ExpenseSplitter.Api.slnx",
+                "${workspaceFolder}/api/ExpenseSplitter.Api.slnx",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -33,14 +33,14 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/ExpenseSplitter.Api.slnx"
+                "${workspaceFolder}/api/src/ExpenseSplitter.Api.Presentation/ExpenseSplitter.Api.Presentation.csproj"
             ],
             "problemMatcher": "$msCompile"
         },
         {
             "type": "shell",
             "label": "compose-dependencies",
-            "command": "docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d --build expensesplitter-db expensesplitter-idp expensesplitter-cache",
+            "command": "docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build expensesplitter-db expensesplitter-idp expensesplitter-cache",
             "presentation": {
               "reveal": "always",
               "panel": "new"
