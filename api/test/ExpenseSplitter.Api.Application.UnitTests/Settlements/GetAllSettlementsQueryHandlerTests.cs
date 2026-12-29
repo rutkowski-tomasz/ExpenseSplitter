@@ -14,11 +14,11 @@ public class GetAllSettlementsQueryHandlerTests
     private readonly IExpenseRepository expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly ISettlementUserRepository settlementUserRepository = Substitute.For<ISettlementUserRepository>();
     private readonly IUserContext userContext = Substitute.For<IUserContext>();
-    private readonly GetSettlementsQueryHandler handler;
+    private readonly GetAllSettlementsQueryHandler handler;
 
     public GetAllSettlementsQueryHandlerTests()
     {
-        handler = new GetSettlementsQueryHandler(
+        handler = new GetAllSettlementsQueryHandler(
             settlementRepository,
             expenseRepository,
             settlementUserRepository,

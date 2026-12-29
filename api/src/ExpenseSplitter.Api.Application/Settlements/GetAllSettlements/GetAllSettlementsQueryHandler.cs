@@ -8,14 +8,14 @@ using ExpenseSplitter.Api.Domain.SettlementUsers;
 
 namespace ExpenseSplitter.Api.Application.Settlements.GetAllSettlements;
 
-internal sealed class GetSettlementsQueryHandler : IQueryHandler<GetAllSettlementsQuery, GetAllSettlementsQueryResult>
+internal sealed class GetAllSettlementsQueryHandler : IQueryHandler<GetAllSettlementsQuery, GetAllSettlementsQueryResult>
 {
     private readonly ISettlementRepository settlementRepository;
     private readonly IExpenseRepository expenseRepository;
     private readonly ISettlementUserRepository settlementUserRepository;
     private readonly IUserContext userContext;
 
-    public GetSettlementsQueryHandler(
+    public GetAllSettlementsQueryHandler(
         ISettlementRepository settlementRepository,
         IExpenseRepository expenseRepository,
         ISettlementUserRepository settlementUserRepository,

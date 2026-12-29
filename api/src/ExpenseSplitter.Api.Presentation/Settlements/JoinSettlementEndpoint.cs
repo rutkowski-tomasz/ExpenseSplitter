@@ -8,7 +8,7 @@ public record JoinSettlementRequest([FromBody] JoinSettlementRequestBody Body);
 
 public record JoinSettlementRequestBody(string InviteCode);
 
-public class CreateExpenseEndpoint() : Endpoint<JoinSettlementRequest, JoinSettlementCommand, Guid, Guid>(
+public class JoinSettlementEndpoint() : Endpoint<JoinSettlementRequest, JoinSettlementCommand, Guid, Guid>(
     Endpoints.Settlements.Post("join").ProducesErrorCodes([
         StatusCodes.Status400BadRequest,
         StatusCodes.Status404NotFound
