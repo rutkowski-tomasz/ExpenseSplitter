@@ -18,6 +18,11 @@ internal sealed class AuthenticationService(
         "An error occurred during user registration"
     );
 
+    private static readonly AppError BadGateway = new(
+        ErrorType.BadGateway,
+        "Can't communicate with identity provider"
+    );
+
     private const string PasswordCredentialType = "password";
 
     private readonly KeycloakOptions keycloakOptions = keycloakOptions.Value;
@@ -40,25 +45,27 @@ internal sealed class AuthenticationService(
             }
         ];
 
-        var response = await client.PostAsJsonAsync(
-            keycloakOptions.AdminUsersPath,
-            userRepresentationModel,
-            cancellationToken
-        );
-
-        if (response.IsSuccessStatusCode)
+        try
         {
-            return ExtractIdentityIdFromLocationHeader(response);
+            var response = await client.PostAsJsonAsync(
+                keycloakOptions.AdminUsersPath,
+                userRepresentationModel,
+                cancellationToken
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                return ExtractIdentityIdFromLocationHeader(response);
+            }
+
+            logger.LogWarning("Keycloak returned non-success response {StatusCode}", response.StatusCode);
+
+            return Result.Failure<string>(RegistrationAppError);
         }
-
-        logger.LogWarning(
-            "Keycloak returned non-success response {StatusCode} {Content}",
-            response.StatusCode,
-            await response.Content.ReadAsStringAsync(cancellationToken)
-        );
-
-        return Result.Failure<string>(RegistrationAppError);
-
+        catch (HttpRequestException)
+        {
+            return Result.Failure<string>(BadGateway);
+        }
     }
 
     private static string ExtractIdentityIdFromLocationHeader(
