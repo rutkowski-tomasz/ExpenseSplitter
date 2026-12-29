@@ -55,4 +55,30 @@ public class GetAllSettlementsQueryHandlerTests
         response.Value.Settlements.First().Id.Should().Be(firstSettlement.Id.Value);
         response.Value.Settlements.First().Name.Should().Be(firstSettlement.Name);
     }
+
+    [Theory]
+    [InlineData(0, 10, nameof(GetAllSettlementsQuery.Page))]
+    [InlineData(-1, 10, nameof(GetAllSettlementsQuery.Page))]
+    [InlineData(int.MaxValue, 10, nameof(GetAllSettlementsQuery.Page))]
+    [InlineData(1, 0, nameof(GetAllSettlementsQuery.PageSize))]
+    [InlineData(1, -1, nameof(GetAllSettlementsQuery.PageSize))]
+    public async Task Validate_ShouldFail_WhenPagingIsInvalid(int page, int pageSize, string property)
+    {
+        var validator = new GetAllSettlementsQueryValidator();
+        var result = await validator.ValidateAsync(new GetAllSettlementsQuery(page, pageSize));
+
+        result.Errors.Should().ContainSingle(x => x.PropertyName == property);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, int.MaxValue)]
+    [InlineData(int.MaxValue, 1)]
+    public async Task Validate_ShouldSuccess(int page, int pageSize)
+    {
+        var validator = new GetAllSettlementsQueryValidator();
+        var result = await validator.ValidateAsync(new GetAllSettlementsQuery(page, pageSize));
+
+        result.IsValid.Should().BeTrue();
+    }
 }

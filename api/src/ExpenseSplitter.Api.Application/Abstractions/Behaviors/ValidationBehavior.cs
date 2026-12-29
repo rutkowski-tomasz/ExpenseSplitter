@@ -1,5 +1,4 @@
-﻿using ExpenseSplitter.Api.Application.Abstractions.Cqrs;
-using ExpenseSplitter.Api.Application.Exceptions;
+﻿using ExpenseSplitter.Api.Application.Exceptions;
 using FluentValidation;
 using MediatR;
 
@@ -7,7 +6,7 @@ namespace ExpenseSplitter.Api.Application.Abstractions.Behaviors;
 
 public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IBaseCommand
+    where TRequest : notnull
 {
     public async Task<TResponse> Handle(
         TRequest request,

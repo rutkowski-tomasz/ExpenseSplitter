@@ -58,6 +58,32 @@ public class RequestPipelineTests(IntegrationTestWebAppFactory appFactory) : Bas
         problem.GetProperty("errors").GetArrayLength().Should().Be(1);
     }
 
+    [Theory]
+    [InlineData("page=0&pageSize=10")]
+    [InlineData("page=-1&pageSize=10")]
+    [InlineData("page=1&pageSize=-1")]
+    [InlineData("page=2147483647&pageSize=10")]
+    public async Task GetAllSettlements_ShouldReturnBadRequest_WhenPagingIsInvalid(string query)
+    {
+        using var client = await AppFactory.CreateClientForNewUserAsync();
+
+        using var response = await client.GetAsync($"api/v1/settlements?{query}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public async Task GetAllSettlementsWithCursor_ShouldReturnBadRequest_WhenLimitIsInvalid(int limit)
+    {
+        using var client = await AppFactory.CreateClientForNewUserAsync();
+
+        using var response = await client.GetAsync($"api/v1/settlements/cursor?limit={limit}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task ClaimParticipant_ShouldReturnConflict_WhenSettlementIsUpdatedAtTheSameTime()
     {
