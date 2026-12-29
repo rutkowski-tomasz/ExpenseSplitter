@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useAuthStore } from '~/stores/authStore';
 import { ApiError } from './api-error';
-import { createQueryClient, shouldRetry } from './query-client';
+import { clearCacheOnSessionChange, createQueryClient, shouldRetry } from './query-client';
 
 describe('shouldRetry', () => {
   it.each([400, 401, 403, 404, 409, 429])('never retries %i', (status) => {
@@ -14,5 +15,24 @@ describe('shouldRetry', () => {
 
   it('is the default for queries', () => {
     expect(createQueryClient().getDefaultOptions().queries?.retry).toBe(shouldRetry);
+  });
+});
+
+describe('clearCacheOnSessionChange', () => {
+  afterEach(() => useAuthStore.setState(useAuthStore.getInitialState()));
+
+  it('drops cached data when the user signs out', () => {
+    const queryClient = createQueryClient();
+    useAuthStore.setState({ token: 'token-1' });
+    const unsubscribe = clearCacheOnSessionChange(queryClient);
+    queryClient.setQueryData(['settlements'], ['private']);
+
+    useAuthStore.setState({ isLoading: true });
+    expect(queryClient.getQueryData(['settlements'])).toEqual(['private']);
+
+    useAuthStore.setState({ token: null });
+    expect(queryClient.getQueryData(['settlements'])).toBeUndefined();
+
+    unsubscribe();
   });
 });

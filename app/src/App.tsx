@@ -18,7 +18,7 @@ import { SettlementEditPage } from "~/pages/SettlementEditPage";
 import { ExpenseCreatePage } from "~/pages/ExpenseCreatePage";
 import { ExpenseEditPage } from "~/pages/ExpenseEditPage";
 import { ClaimParticipantPage } from "~/pages/ClaimParticipantPage";
-import { createQueryClient } from "~/lib/query-client";
+import { clearCacheOnSessionChange, createQueryClient } from "~/lib/query-client";
 
 const queryClient = createQueryClient();
 
@@ -47,6 +47,8 @@ function ProtectedRoute() {
 
 function AppContent() {
   const { initializeAuth } = useAuthStore();
+
+  useEffect(() => clearCacheOnSessionChange(queryClient), []);
 
   useEffect(() => {
     initializeAuth();
