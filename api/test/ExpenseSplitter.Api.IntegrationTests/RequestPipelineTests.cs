@@ -158,4 +158,51 @@ public class RequestPipelineTests(IntegrationTestWebAppFactory appFactory) : Bas
         statusCodes.Should().Contain(HttpStatusCode.OK);
         statusCodes.Should().OnlyContain(x => x == HttpStatusCode.OK || x == HttpStatusCode.Conflict);
     }
+
+    [Theory]
+    [InlineData("/api/v1/Settlements", "get", true)]
+    [InlineData("/api/v1/Expenses", "post", true)]
+    [InlineData("/api/v1/Users/me", "get", true)]
+    [InlineData("/api/v1/Users/login", "post", false)]
+    [InlineData("/api/v1/Users/register", "post", false)]
+    public async Task OpenApiDocument_ShouldRequireBearerToken_WhenOperationNeedsAuthorization(
+        string path,
+        string method,
+        bool isTokenRequired
+    )
+    {
+        var operation = await GetOpenApiOperation(path, method);
+
+        var hasBearerRequirement = operation.TryGetProperty("security", out var security)
+            && security.EnumerateArray().Any(x => x.TryGetProperty("Bearer", out _));
+
+        hasBearerRequirement.Should().Be(isTokenRequired);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/Expenses", "post", "409")]
+    [InlineData("/api/v1/Expenses/{expenseId}", "put", "409")]
+    [InlineData("/api/v1/Expenses/{expenseId}", "delete", "409")]
+    [InlineData("/api/v1/Settlements", "get", "400")]
+    [InlineData("/api/v1/Settlements/cursor", "get", "400")]
+    [InlineData("/api/v1/Settlements/{settlementId}", "put", "400")]
+    [InlineData("/api/v1/Settlements/{settlementId}", "put", "409")]
+    [InlineData("/api/v1/Settlements/{settlementId}", "delete", "409")]
+    [InlineData("/api/v1/Settlements/{settlementId}/leave", "post", "409")]
+    [InlineData("/api/v1/Settlements/{settlementId}/participants/{participantId}/claim", "patch", "409")]
+    public async Task OpenApiDocument_ShouldDescribeErrorResponse(string path, string method, string statusCode)
+    {
+        var operation = await GetOpenApiOperation(path, method);
+
+        operation.GetProperty("responses").TryGetProperty(statusCode, out _).Should().BeTrue();
+    }
+
+    private async Task<JsonElement> GetOpenApiOperation(string path, string method)
+    {
+        using var client = AppFactory.CreateClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>("openapi/v1.json");
+
+        return document.GetProperty("paths").GetProperty(path).GetProperty(method);
+    }
 }

@@ -26,7 +26,8 @@ public class UpdateExpenseEndpoint() : Endpoint<UpdateExpenseRequest, UpdateExpe
     Endpoints.Expenses.Put("{expenseId}").ProducesErrorCodes([
         StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new UpdateExpenseCommand(
         request.ExpenseId,

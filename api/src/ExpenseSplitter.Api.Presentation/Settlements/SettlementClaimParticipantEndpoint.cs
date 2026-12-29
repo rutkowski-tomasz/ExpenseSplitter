@@ -12,7 +12,8 @@ public sealed record SettlementClaimParticipantRequest(
 public class SettlementClaimParticipantEndpoint() : Endpoint<SettlementClaimParticipantRequest, ClaimParticipantCommand>(
     Endpoints.Settlements.Patch("{settlementId}/participants/{participantId}/claim").ProducesErrorCodes([
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new ClaimParticipantCommand(request.SettlementId, request.ParticipantId)
 );

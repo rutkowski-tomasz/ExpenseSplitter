@@ -25,7 +25,8 @@ public class CreateExpenseEndpoint() : Endpoint<CreateExpenseRequest, CreateExpe
     Endpoints.Expenses.Post("").ProducesErrorCodes([
         StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new CreateExpenseCommand(
         request.Body.Name,

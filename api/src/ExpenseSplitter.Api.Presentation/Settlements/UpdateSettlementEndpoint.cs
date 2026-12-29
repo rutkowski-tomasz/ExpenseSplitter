@@ -21,8 +21,10 @@ public sealed record UpdateSettlementRequestParticipant(
 
 public class UpdateSettlementEndpoint() : Endpoint<UpdateSettlementRequest, UpdateSettlementCommand>(
     Endpoints.Settlements.Put("{settlementId}").ProducesErrorCodes([
+        StatusCodes.Status400BadRequest,
         StatusCodes.Status403Forbidden,
-        StatusCodes.Status404NotFound
+        StatusCodes.Status404NotFound,
+        StatusCodes.Status409Conflict
     ]),
     request => new UpdateSettlementCommand(
         request.SettlementId,

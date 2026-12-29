@@ -8,7 +8,8 @@ public record LeaveSettlementRequest([FromRoute] Guid SettlementId);
 
 public class LeaveSettlementEndpoint() : Endpoint<LeaveSettlementRequest, LeaveSettlementCommand>(
     Endpoints.Settlements.Post("{settlementId}/leave").ProducesErrorCodes([
-        StatusCodes.Status403Forbidden
+        StatusCodes.Status403Forbidden,
+        StatusCodes.Status409Conflict
     ]),
     mapRequest: request => new LeaveSettlementCommand(request.SettlementId)
 );
